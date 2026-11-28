@@ -594,7 +594,7 @@ def install(project, harness_id, overlay=None, bootstrap=False):
     previous = read_previous(root, inst.shared)
     others = detect_tools(root)
     claims = foreign_claims(root)
-    clashes, writes, unchanged = [], {}, []
+    clashes, edited, writes, unchanged = [], [], {}, []
     for rel, text in sorted(files.items()):
         path = (root / rel).resolve()
         if not path.is_relative_to(root):
@@ -612,20 +612,30 @@ def install(project, harness_id, overlay=None, bootstrap=False):
             continue
         if old == text:
             unchanged.append(rel)
-        elif previous is not None and rel in previous and sha256_text(old) == previous[rel]:
-            writes[rel] = text
+        elif previous is not None and rel in previous:
+            if sha256_text(old) == previous[rel]:
+                writes[rel] = text
+            else:
+                edited.append(rel)
         elif rel == manifest_rel and previous is not None:
             writes[rel] = text
         else:
             clashes.append(rel)
-    if clashes:
-        parts = []
-        for rel in clashes:
-            if rel in claims:
-                parts.append(f"{rel} (belongs to {claims[rel]})")
-            else:
-                parts.append(f"{rel} (already exists and is not registered to {TOOL})")
-        raise SystemExit("Refusing to overwrite files that are not " + TOOL + "'s, so nothing was written: " + "; ".join(parts))
+    if edited or clashes:
+        lines = []
+        if edited:
+            lines.append("Detected local edits to this product's own files:")
+            lines.extend(f"  {rel}" for rel in edited)
+            lines.append("Halted rather than overwrite them. Nothing was written.")
+        if clashes:
+            parts = []
+            for rel in clashes:
+                if rel in claims:
+                    parts.append(f"{rel} (belongs to {claims[rel]})")
+                else:
+                    parts.append(f"{rel} (already exists and is not registered to {TOOL})")
+            lines.append("Refusing to overwrite files that are not " + TOOL + "'s, so nothing was written: " + "; ".join(parts))
+        raise SystemExit("\n".join(lines))
     stale = []
     if previous:
         for rel, digest in previous.items():

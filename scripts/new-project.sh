@@ -15,23 +15,28 @@ Usage: scripts/new-project.sh [--harness <name>] [--bootstrap] [--overlay <dir>]
 
 Installs this product into <target-dir>. Nothing is written outside <target-dir>.
 
-  <target-dir> missing   the folder is created, the template and profile are copied,
-                         the harness is installed, and git init is run (branch main,
-                         nothing committed, no remote).
-  <target-dir> empty     same as missing, including git init when the folder is not
-                         already a repository.
+  <target-dir> missing   the folder is created and the template and profile are copied.
+  <target-dir> empty     the template and profile are copied.
   <target-dir> has files this product is added alongside what is there. The template
-                         is not copied, git init is not run, and a file that is not
-                         already this product's is never overwritten. A clash stops
-                         the run before the harness writes anything.
+                         is not copied. In a terminal you are asked first; the default
+                         answer is no. Without a terminal, pass --yes or set
+                         AI_SDLC_BOOTSTRAP_YES=1. Otherwise nothing is written.
 
-Running it again is safe: files already up to date are skipped. Registration is the
-drop-in manifest .ai-sdlc/install.json (see REGISTRATION.md). No shared registry is
-merged, and AGENTS.md is left untouched when the folder already has files.
+A folder that is not already a Git repository is initialised (branch main, no commit,
+no remote) unless you pass --no-git-init. That is the default for a non-interactive
+run, and the interactive question defaults to yes. --git-init asks for the same
+default explicitly. An existing repository is left alone.
+
+Running it again is safe: files already up to date are skipped. A file of ours that
+you have edited stops the run before anything is written. Registration is the drop-in
+manifest .ai-sdlc/install.json (see REGISTRATION.md). No shared registry is merged,
+and AGENTS.md is left untouched when the folder already has files.
 
 --bootstrap: also install START-HERE.md and the always-on Cursor rule. scripts/bootstrap.sh
 passes this. --overlay <dir> copies extra files in and never over an existing file. It
-does nothing unless given (or AI_SDLC_BOOTSTRAP_OVERLAY is set).
+does nothing unless given (or AI_SDLC_BOOTSTRAP_OVERLAY is set). Coding-tool install
+from this script stays on the harnesses already listed below. Cursor is what bootstrap
+sets up.
 
 Profiles (default: $default_profile):
 EOF
@@ -60,6 +65,8 @@ EOF
 harness="$default_harness"
 with_bootstrap=0
 overlay_dir=""
+confirmed=0
+git_choice=""
 args=()
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -69,6 +76,13 @@ while [ $# -gt 0 ]; do
       harness="$2"; shift 2 ;;
     --harness=*) harness="${1#--harness=}"; shift ;;
     --bootstrap) with_bootstrap=1; shift ;;
+    --yes) confirmed=1; shift ;;
+    --git-init)
+      if [ "$git_choice" = no ]; then echo "Use only one of --git-init and --no-git-init." >&2; exit 1; fi
+      git_choice=yes; shift ;;
+    --no-git-init)
+      if [ "$git_choice" = yes ]; then echo "Use only one of --git-init and --no-git-init." >&2; exit 1; fi
+      git_choice=no; shift ;;
     --overlay)
       if [ $# -lt 2 ]; then echo "--overlay needs a folder" >&2; echo >&2; usage >&2; exit 1; fi
       overlay_dir="$2"; shift 2 ;;
@@ -108,9 +122,89 @@ if [ "$harness" != "none" ]; then
   fi
 fi
 
+case "${AI_SDLC_BOOTSTRAP_YES:-}" in
+  1|yes|true|YES|Yes) confirmed=1 ;;
+esac
+case "${AI_SDLC_BOOTSTRAP_GIT_INIT:-}" in
+  "") ;;
+  1|yes|true|YES|Yes)
+    if [ "$git_choice" = no ]; then echo "AI_SDLC_BOOTSTRAP_GIT_INIT conflicts with --no-git-init." >&2; exit 1; fi
+    git_choice=yes ;;
+  0|no|false|NO|No)
+    if [ "$git_choice" = yes ]; then echo "AI_SDLC_BOOTSTRAP_GIT_INIT conflicts with --git-init." >&2; exit 1; fi
+    git_choice=no ;;
+  *) echo "AI_SDLC_BOOTSTRAP_GIT_INIT must be 1 or 0." >&2; exit 1 ;;
+esac
+
 if [ -e "$target" ] && [ ! -d "$target" ]; then
   echo "$target exists and is not a folder" >&2
   exit 1
+fi
+
+# Resolve the absolute path before creating anything, so a refusal writes nothing.
+if [ -d "$target" ]; then
+  target="$(cd "$target" && pwd -P)"
+else
+  parent="$(dirname "$target")"
+  base="$(basename "$target")"
+  missing_parents=""
+  while [ ! -d "$parent" ]; do
+    missing_parents="/$(basename "$parent")$missing_parents"
+    next="$(dirname "$parent")"
+    if [ "$next" = "$parent" ]; then
+      echo "Cannot resolve $target, so nothing was written." >&2
+      exit 1
+    fi
+    parent="$next"
+  done
+  target="$(cd "$parent" && pwd -P)$missing_parents/$base"
+fi
+case "$target/" in
+  "$root"/*)
+    echo "$target is inside the ai-sdlc-loop checkout itself, so nothing was written. Choose a place outside it." >&2
+    exit 1 ;;
+esac
+
+nonempty=0
+if [ -d "$target" ] && [ -n "$(ls -A "$target")" ]; then nonempty=1; fi
+if [ "$nonempty" = 1 ] && [ "$confirmed" != 1 ]; then
+  if [ -t 0 ]; then
+    printf 'There are files in %s. Are you sure you want me to work in this folder? [y/N] ' "$target"
+    if ! IFS= read -r answer; then
+      echo
+      echo "Stopped without changing anything."
+      exit 0
+    fi
+    case "$answer" in
+      y|Y|yes|YES|Yes) ;;
+      *) echo "Stopped without changing anything."; exit 0 ;;
+    esac
+  else
+    echo "There are files in $target. Re-run with --yes or AI_SDLC_BOOTSTRAP_YES=1 to install into this folder. Nothing was written." >&2
+    exit 1
+  fi
+fi
+
+# Default for a folder that is not a repository: initialise. Interactive [Y/n], non-interactive yes.
+do_git=0
+if [ ! -e "$target/.git" ]; then
+  if [ "$git_choice" = yes ]; then
+    do_git=1
+  elif [ "$git_choice" = no ]; then
+    do_git=0
+  elif [ -t 0 ]; then
+    printf "This folder isn't a Git repository. Initialise one? [Y/n] "
+    if ! IFS= read -r answer; then
+      echo
+      answer=""
+    fi
+    case "$answer" in
+      n|N|no|NO|No) do_git=0 ;;
+      *) do_git=1 ;;
+    esac
+  else
+    do_git=1
+  fi
 fi
 
 created=""
@@ -118,13 +212,6 @@ if [ ! -d "$target" ]; then
   mkdir -p "$target"
   created="yes"
 fi
-target="$(cd "$target" && pwd -P)"
-case "$target/" in
-  "$root"/*)
-    echo "$target is inside the ai-sdlc-loop checkout itself, so nothing was written. Choose a place outside it." >&2
-    if [ -n "$created" ]; then rmdir "$target" 2>/dev/null || true; fi
-    exit 1 ;;
-esac
 
 fresh=""
 if [ -z "$(ls -A "$target")" ]; then fresh="yes"; fi
@@ -167,13 +254,12 @@ if [ "$harness" != "none" ]; then
   fi
 fi
 
-# git init only for a folder that was missing or empty and has no repository. An existing tree is left alone.
-if [ -n "$fresh" ] && [ ! -e "$target/.git" ]; then
+if [ "$do_git" = 1 ] && [ ! -e "$target/.git" ]; then
   git -C "$target" init -q
   git -C "$target" symbolic-ref HEAD refs/heads/main
   echo "Ran git init in $target (branch main, nothing committed, no remote)."
-elif [ -z "$fresh" ] && [ ! -e "$target/.git" ]; then
-  echo "$target is not a git repository and it was left that way, because it already had files."
+elif [ ! -e "$target/.git" ]; then
+  echo "Left $target without a Git repository."
 fi
 
 if [ -n "$fresh" ]; then

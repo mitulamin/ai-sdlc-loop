@@ -435,6 +435,16 @@
       ],
       "summary": "new-project.sh and bootstrap.sh install into a missing, empty or existing project. An existing project keeps files this product does not own. Owned files are recorded in .ai-sdlc/install.json with convention drop-in-registration/1, the same manifest shape as aidev-po's .aidev-po/install.json. A re-run updates unedited files of ours and writes nothing if a path belongs to someone else. REGISTRATION.md documents the convention.",
       "reason": "aidev-po and AI SDLC Loop are installed into the same project, in either order, and neither rewrites the other's files."
+    },
+    {
+      "date": "2026-11-28",
+      "research_run": "run-1",
+      "type": "edit",
+      "ids": [
+        "scripts"
+      ],
+      "summary": "A non-empty target is confirmed before any write ([y/N]); a non-interactive run needs --yes or AI_SDLC_BOOTSTRAP_YES=1. A folder that is not a Git repository is initialised unless --no-git-init (the default is yes, matching the [Y/n] question). An upgrade that finds local edits to this product's own files lists those paths and writes nothing.",
+      "reason": "Installing into an existing folder and creating a repository are choices, and an edited owned file must not be overwritten."
     }
   ]
 }

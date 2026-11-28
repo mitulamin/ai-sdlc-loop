@@ -19,10 +19,13 @@ Fails if:
 import hashlib
 import json
 import os
+import pty
+import select
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -50,6 +53,52 @@ def run(args, env, cwd=None):
     return subprocess.run(args, capture_output=True, text=True, env=env, cwd=cwd)
 
 
+def run_tty(argv, env, replies, cwd=None, timeout=90):
+    """Run argv on a terminal and reply when each prompt substring appears.
+
+    replies is a list of (prompt, line). The line is sent without an extra decision;
+    an empty line is a bare Enter.
+    """
+    master, slave = pty.openpty()
+    proc = subprocess.Popen(argv, stdin=slave, stdout=slave, stderr=slave, env=env, cwd=cwd)
+    os.close(slave)
+    pending = list(replies)
+    captured = ""
+    window = ""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        ready, _, _ = select.select([master], [], [], 0.2)
+        if ready:
+            try:
+                chunk = os.read(master, 4096)
+            except OSError:
+                break
+            if not chunk:
+                break
+            text = chunk.decode("utf-8", errors="replace")
+            captured += text
+            window += text
+            if pending and pending[0][0] in window:
+                os.write(master, (pending[0][1] + "\n").encode())
+                window = window.split(pending[0][0], 1)[1]
+                pending.pop(0)
+        if proc.poll() is not None:
+            while select.select([master], [], [], 0.05)[0]:
+                try:
+                    chunk = os.read(master, 4096)
+                except OSError:
+                    chunk = b""
+                if not chunk:
+                    break
+                captured += chunk.decode("utf-8", errors="replace")
+            break
+    if proc.poll() is None:
+        proc.kill()
+        proc.wait()
+    os.close(master)
+    return proc.returncode if proc.returncode is not None else 1, captured, pending
+
+
 def path_without_cursor():
     kept = []
     for entry in os.environ.get("PATH", "").split(os.pathsep):
@@ -66,6 +115,8 @@ def base_env(home):
     env.pop("AI_SDLC_BOOTSTRAP_LOCATION", None)
     env.pop("AI_SDLC_BOOTSTRAP_NAME", None)
     env.pop("AI_SDLC_BOOTSTRAP_OVERLAY", None)
+    env.pop("AI_SDLC_BOOTSTRAP_YES", None)
+    env.pop("AI_SDLC_BOOTSTRAP_GIT_INIT", None)
     env.pop("AIDEV_PO_BOOTSTRAP_LOCATION", None)
     env.pop("AIDEV_PO_BOOTSTRAP_NAME", None)
     env.pop("AIDEV_PO_BOOTSTRAP_OVERLAY", None)
@@ -109,8 +160,9 @@ def new_project(target, env, *extra):
     return run(["bash", str(NEW), *extra, str(target)], env)
 
 
-def our_bootstrap(parent, name, env):
-    return run(["bash", str(BOOT)], dict(env, AI_SDLC_BOOTSTRAP_LOCATION=str(parent), AI_SDLC_BOOTSTRAP_NAME=name))
+def our_bootstrap(parent, name, env, *args):
+    e = dict(env, AI_SDLC_BOOTSTRAP_LOCATION=str(parent), AI_SDLC_BOOTSTRAP_NAME=name)
+    return run(["bash", str(BOOT), *args], e)
 
 
 def fetch_aidev_po(dest):
@@ -147,7 +199,7 @@ def check_interop(po, tmp, env, errors):
         errors.append(f"order A: aidev-po bootstrap failed: {first.stderr.strip() or first.stdout.strip()}")
         return
     before = snapshot(proj_a)
-    second = our_bootstrap(parent_a, "proj", env)
+    second = our_bootstrap(parent_a, "proj", env, "--yes")
     if second.returncode != 0:
         errors.append(f"order A: our bootstrap failed: {second.stderr.strip() or second.stdout.strip()}")
         return
@@ -162,7 +214,7 @@ def check_interop(po, tmp, env, errors):
     if b"Installed from ai-sdlc-loop" not in (proj_a / ".cursor" / "agents" / "learn-producer.md").read_bytes():
         errors.append("order A: learn-producer.md is not this product's file")
     check_manifest_pair(proj_a, errors, "order A")
-    again = our_bootstrap(parent_a, "proj", env)
+    again = our_bootstrap(parent_a, "proj", env, "--yes")
     if again.returncode != 0:
         errors.append(f"order A re-run failed: {again.stderr.strip()}")
     else:
@@ -189,7 +241,7 @@ def check_interop(po, tmp, env, errors):
     if ".aidev-po/install.json" not in theirs:
         errors.append("order B: aidev-po did not register .aidev-po/install.json")
     check_manifest_pair(proj_b, errors, "order B")
-    rerun = our_bootstrap(parent_b, "proj", env)
+    rerun = our_bootstrap(parent_b, "proj", env, "--yes")
     if rerun.returncode != 0:
         errors.append(f"order B re-run failed: {rerun.stderr.strip()}")
         return
@@ -222,7 +274,7 @@ def check_local(tmp, env, errors):
         for problem in manifest_problems(missing, ".ai-sdlc/install.json"):
             errors.append(f"missing: {problem}")
         before = snapshot(missing)
-        again = new_project(missing, env, "--harness", "cursor")
+        again = new_project(missing, env, "--yes", "--harness", "cursor")
         if again.returncode != 0:
             errors.append(f"missing re-run failed: {again.stderr.strip()}")
         elif snapshot(missing) != before:
@@ -247,7 +299,21 @@ def check_local(tmp, env, errors):
     parent.mkdir()
     project = parent / "plain"
     shutil.copytree(plain, project)
-    r = our_bootstrap(parent, "plain", env)
+    refused = our_bootstrap(parent, "plain", env)
+    if refused.returncode == 0 or "Nothing was written" not in refused.stderr:
+        errors.append(f"existing without --yes was not refused: {refused.returncode} {refused.stderr.strip()!r}")
+    if (project / "README.md").read_text(encoding="utf-8") != "# Mine\n" or (project / ".cursor").exists():
+        errors.append("existing without --yes wrote into the folder")
+    bare = tmp / "bare"
+    shutil.copytree(plain, bare)
+    held = our_bootstrap(tmp, "bare", env, "--yes", "--no-git-init")
+    if held.returncode != 0:
+        errors.append(f"--no-git-init: {held.stderr.strip() or held.stdout.strip()}")
+    elif (bare / ".git").exists():
+        errors.append("--no-git-init created a Git repository")
+    elif not (bare / ".cursor" / "agents" / "coordinator.md").is_file():
+        errors.append("--no-git-init did not install the coordinator")
+    r = our_bootstrap(parent, "plain", env, "--yes")
     if r.returncode != 0:
         errors.append(f"existing, no tooling: {r.stderr.strip() or r.stdout.strip()}")
     else:
@@ -255,8 +321,8 @@ def check_local(tmp, env, errors):
             errors.append("existing, no tooling: README changed")
         if (project / "src" / "app.py").read_text(encoding="utf-8") != "print('ok')\n":
             errors.append("existing, no tooling: source changed")
-        if (project / ".git").exists():
-            errors.append("existing, no tooling: git init was run on a folder that already had files")
+        if not (project / ".git").is_dir():
+            errors.append("existing, no tooling: the non-interactive default did not initialise Git")
         if (project / "AGENTS.md").exists() or (project / "PROCESS.md").exists():
             errors.append("existing, no tooling: the template was copied onto the project")
         if not (project / "START-HERE.md").is_file() or not (project / ".cursor" / "rules" / "ai-sdlc-bootstrap.mdc").is_file():
@@ -299,7 +365,7 @@ def check_local(tmp, env, errors):
     if detected.returncode != 0 or '"aidev-po"' not in detected.stdout:
         errors.append(f"detect did not report aidev-po: {detected.stdout!r} {detected.stderr!r}")
     before = snapshot(foreign)
-    r = new_project(foreign, env, "--harness", "cursor", "--bootstrap")
+    r = new_project(foreign, env, "--yes", "--harness", "cursor", "--bootstrap")
     if r.returncode != 0:
         errors.append(f"foreign: exited {r.returncode}: {r.stderr.strip()}")
     else:
@@ -311,7 +377,7 @@ def check_local(tmp, env, errors):
             errors.append("foreign: our learn-producer was not installed beside po-learn-producer")
         if (foreign / "AGENTS.md").read_text(encoding="utf-8") != "# Their rules\n":
             errors.append("foreign: AGENTS.md was edited")
-        again = new_project(foreign, env, "--harness", "cursor", "--bootstrap")
+        again = new_project(foreign, env, "--yes", "--harness", "cursor", "--bootstrap")
         if again.returncode != 0 or snapshot(foreign) != after:
             errors.append(f"foreign re-run was not a no-op: {again.stderr.strip()}")
 
@@ -322,7 +388,7 @@ def check_local(tmp, env, errors):
     taken.mkdir(parents=True)
     (taken / "coordinator.md").write_text("not ours\n", encoding="utf-8")
     (clash / "README.md").write_text("stay\n", encoding="utf-8")
-    r = new_project(clash, env, "--harness", "cursor")
+    r = new_project(clash, env, "--yes", "--harness", "cursor")
     if r.returncode == 0 or "nothing was written" not in r.stderr or "coordinator.md" not in r.stderr:
         errors.append(f"clash was not refused clearly: {r.returncode} {r.stderr.strip()!r}")
     if (taken / "coordinator.md").read_text(encoding="utf-8") != "not ours\n":
@@ -350,7 +416,7 @@ def check_local(tmp, env, errors):
         doc["files"][".ai-sdlc/edited.md"] = sha256(b"other\n")
         doc_path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
         canonical = (missing / ".cursor" / "agents" / "coordinator.md").read_bytes()
-        r = new_project(copy, env, "--harness", "cursor")
+        r = new_project(copy, env, "--yes", "--harness", "cursor")
         if r.returncode != 0:
             errors.append(f"upgrade: {r.stderr.strip()}")
         else:
@@ -363,7 +429,7 @@ def check_local(tmp, env, errors):
         overlay = tmp / "overlay"
         (overlay / "notes").mkdir(parents=True)
         (overlay / "notes" / "from-overlay.txt").write_text("hi\n", encoding="utf-8")
-        r = new_project(copy, env, "--harness", "cursor", "--overlay", str(overlay))
+        r = new_project(copy, env, "--yes", "--harness", "cursor", "--overlay", str(overlay))
         added = copy / "notes" / "from-overlay.txt"
         if r.returncode != 0 or added.read_text(encoding="utf-8") != "hi\n":
             errors.append(f"overlay: {r.returncode} {r.stderr.strip()}")
@@ -371,7 +437,7 @@ def check_local(tmp, env, errors):
             listed = json.loads((copy / ".ai-sdlc" / "install.json").read_text(encoding="utf-8"))["files"]
             if "notes/from-overlay.txt" not in listed:
                 errors.append("overlay: the extra file was not registered")
-        r = new_project(copy, env, "--harness", "cursor")
+        r = new_project(copy, env, "--yes", "--harness", "cursor")
         if r.returncode != 0 or added.exists():
             errors.append("overlay: a later install without the overlay left the unedited extra file")
         (copy / "notes").mkdir(exist_ok=True)
@@ -381,11 +447,130 @@ def check_local(tmp, env, errors):
         (bad / "notes" / "keep.txt").write_text("nope\n", encoding="utf-8")
         (bad / "notes" / "new.txt").write_text("new\n", encoding="utf-8")
         before = snapshot(copy)
-        r = new_project(copy, env, "--harness", "cursor", "--overlay", str(bad))
+        r = new_project(copy, env, "--yes", "--harness", "cursor", "--overlay", str(bad))
         if r.returncode == 0 or "nothing was written" not in r.stderr:
             errors.append(f"overlay clash was not refused: {r.returncode} {r.stderr.strip()!r}")
         if snapshot(copy) != before:
             errors.append("overlay clash wrote or removed a file")
+
+    # A local edit of our own file stops the upgrade and names every edited path.
+    if (missing / ".cursor" / "agents" / "coordinator.md").is_file():
+        edited_tree = tmp / "local-edits"
+        shutil.copytree(missing, edited_tree, symlinks=True)
+        coord = edited_tree / ".cursor" / "agents" / "coordinator.md"
+        plan = edited_tree / ".cursor" / "agents" / "plan-producer.md"
+        coord.write_text(coord.read_text(encoding="utf-8") + "\nlocal edit\n", encoding="utf-8")
+        plan.write_text(plan.read_text(encoding="utf-8") + "\nlocal edit\n", encoding="utf-8")
+        before = snapshot(edited_tree)
+        r = new_project(edited_tree, env, "--yes", "--harness", "cursor")
+        text = r.stderr
+        if r.returncode == 0:
+            errors.append("local edits: the install continued")
+        for needle in (
+            "Detected local edits to this product's own files:",
+            ".cursor/agents/coordinator.md",
+            ".cursor/agents/plan-producer.md",
+            "Halted rather than overwrite them.",
+            "Nothing was written.",
+        ):
+            if needle not in text:
+                errors.append(f"local edits: message lacks {needle!r}: {text!r}")
+        if snapshot(edited_tree) != before:
+            errors.append("local edits: files changed after the halt")
+        parent = edited_tree.parent
+        boot = our_bootstrap(parent, edited_tree.name, env, "--yes")
+        if boot.returncode == 0 or "Detected local edits to this product's own files:" not in boot.stderr:
+            errors.append(f"local edits via bootstrap: {boot.returncode} {boot.stderr.strip()!r}")
+        elif ".cursor/agents/coordinator.md" not in boot.stderr or "Halted rather than overwrite them." not in boot.stderr:
+            errors.append(f"local edits via bootstrap did not list the halt: {boot.stderr.strip()!r}")
+        if snapshot(edited_tree) != before:
+            errors.append("local edits via bootstrap wrote files")
+
+    # Non-interactive flags, and the questions on a terminal.
+    flags = tmp / "flags"
+    flags.mkdir()
+    (flags / "mine.txt").write_text("mine\n", encoding="utf-8")
+    r = new_project(flags, env, "--harness", "cursor")
+    if r.returncode == 0 or "--yes" not in r.stderr or "Nothing was written" not in r.stderr:
+        errors.append(f"non-interactive non-empty without --yes: {r.returncode} {r.stderr.strip()!r}")
+    if (flags / "mine.txt").read_text(encoding="utf-8") != "mine\n" or (flags / ".cursor").exists():
+        errors.append("non-interactive refusal wrote files")
+    yes_env = dict(env, AI_SDLC_BOOTSTRAP_YES="1", AI_SDLC_BOOTSTRAP_GIT_INIT="0")
+    r = new_project(flags, yes_env, "--harness", "cursor")
+    if r.returncode != 0 or (flags / ".git").exists() or not (flags / ".cursor" / "agents" / "coordinator.md").is_file():
+        errors.append(f"YES=1 and GIT_INIT=0: {r.returncode} {r.stderr.strip()!r}")
+    if (flags / "mine.txt").read_text(encoding="utf-8") != "mine\n":
+        errors.append("YES=1 overwrote an existing file")
+    explicit = tmp / "explicit-git"
+    r = new_project(explicit, env, "--no-git-init", "--harness", "none")
+    if r.returncode != 0 or (explicit / ".git").exists() or not (explicit / "README.md").is_file():
+        errors.append(f"--no-git-init on a missing folder: {r.returncode} {r.stderr.strip()!r}")
+    with_git = tmp / "with-git"
+    r = new_project(with_git, env, "--git-init", "--harness", "none")
+    if r.returncode != 0 or not (with_git / ".git").is_dir():
+        errors.append(f"--git-init on a missing folder: {r.returncode} {r.stderr.strip()!r}")
+
+    home = tmp / "pty-home"
+    home.mkdir()
+    pty_env = dict(env, HOME=str(home))
+    declined = home / "declined"
+    declined.mkdir()
+    (declined / "keep.txt").write_text("keep\n", encoding="utf-8")
+    code, out, left = run_tty(
+        ["bash", str(BOOT)], pty_env,
+        [("Type a number", "1"), ("What would you like to call", "declined"),
+         ("Are you sure you want me to work in this folder?", "n")],
+    )
+    if code != 0 or left or "Stopped without changing anything." not in out:
+        errors.append(f"terminal no: code {code} left {left!r} out {out[-400:]!r}")
+    if (declined / "keep.txt").read_text(encoding="utf-8") != "keep\n" or (declined / ".cursor").exists():
+        errors.append("terminal no wrote files")
+    added = home / "added"
+    added.mkdir()
+    (added / "keep.txt").write_text("keep\n", encoding="utf-8")
+    code, out, left = run_tty(
+        ["bash", str(BOOT)], pty_env,
+        [("Type a number", "1"), ("What would you like to call", "added"),
+         ("Are you sure you want me to work in this folder?", "y"),
+         ("Initialise one?", "n")],
+    )
+    if code != 0 or left:
+        errors.append(f"terminal yes, no git: code {code} left {left!r} out {out[-500:]!r}")
+    elif not (added / ".cursor" / "agents" / "coordinator.md").is_file() or (added / ".git").exists():
+        errors.append("terminal yes, no git: install or git state is wrong")
+    elif (added / "keep.txt").read_text(encoding="utf-8") != "keep\n":
+        errors.append("terminal yes overwrote keep.txt")
+    gitted = home / "gitted"
+    gitted.mkdir()
+    (gitted / "keep.txt").write_text("keep\n", encoding="utf-8")
+    code, out, left = run_tty(
+        ["bash", str(BOOT)], pty_env,
+        [("Type a number", "1"), ("What would you like to call", "gitted"),
+         ("Are you sure you want me to work in this folder?", "y"),
+         ("Initialise one?", "")],
+    )
+    if code != 0 or left or not (gitted / ".git").is_dir():
+        errors.append(f"terminal yes, git default: code {code} left {left!r} git {(gitted / '.git').exists()} out {out[-400:]!r}")
+    direct = tmp / "direct-no"
+    direct.mkdir()
+    (direct / "keep.txt").write_text("keep\n", encoding="utf-8")
+    code, out, left = run_tty(
+        ["bash", str(NEW), "--harness", "none", str(direct)], pty_env,
+        [("Are you sure you want me to work in this folder?", "n")],
+    )
+    if code != 0 or left or (direct / "AGENTS.md").exists():
+        errors.append(f"new-project terminal no: code {code} left {left!r}")
+    direct_git = tmp / "direct-git"
+    direct_git.mkdir()
+    (direct_git / "keep.txt").write_text("keep\n", encoding="utf-8")
+    code, out, left = run_tty(
+        ["bash", str(NEW), "--yes", "--harness", "none", str(direct_git)], pty_env,
+        [("Initialise one?", "y")],
+    )
+    if code != 0 or left or not (direct_git / ".git").is_dir():
+        errors.append(f"new-project terminal git yes: code {code} left {left!r}")
+    elif (direct_git / "keep.txt").read_text(encoding="utf-8") != "keep\n":
+        errors.append("new-project terminal git yes overwrote keep.txt")
 
 
 def main():

@@ -173,18 +173,18 @@ Then, from inside that folder, run:
 
 ### What it asks, and what it does
 
-It asks where the project is, or where you would like it put, with the full path beside each choice: your home folder, your Documents folder (only if you have one), or the folder next to the one you are in. Then it asks what the project folder is called, and suggests one. If that folder does not exist, it is created. If it already has files, this product is added alongside them and nothing already there is changed. It never puts the project inside the ai-sdlc-loop folder.
+It asks where the project is, or where you would like it put, with the full path beside each choice: your home folder, your Documents folder (only if you have one), or the folder next to the one you are in. Then it asks what the project folder is called, and suggests one. If that folder does not exist, it is created. If it already has files, it asks `There are files in <dir>. Are you sure you want me to work in this folder? [y/N]` and writes nothing if you say no. It never puts the project inside the ai-sdlc-loop folder.
 
 Then it:
 
 - when the folder is new or empty, copies the solo template, and always installs the coordinator, agents, skills and `/sdlc-*` commands into the project's `.cursor/` folder;
 - adds an always-on Cursor rule and a `START-HERE.md` brief, with a short first-time note at the top of the rule and of `AGENTS.md`. They tell the agent what was set up and to work through the project's coordinator for every step of the SDLC. It talks in plain language, asks what you want to build one question at a time, fills in `AGENTS.md`, shows you the plan before it writes any code, and makes a commit for each step you approve;
-- runs a local `git init` on `main` and leaves the first commit to the agent, which shows you what will be committed first. It creates no GitHub repository, no accounts and no remote, and nothing is sent anywhere;
+- if the folder is not already a Git repository, asks `This folder isn't a Git repository. Initialise one? [Y/n]`. Yes, which is the default if you just press Enter, runs a local `git init` on `main` and leaves the first commit to the agent. It creates no GitHub repository, no accounts and no remote, and nothing is sent anywhere. In a script the same default applies unless you pass `--no-git-init`;
 - opens Cursor if its `cursor` command is available, and otherwise tells you to open the folder yourself.
 
 Everything is written inside the new project. Bootstrap sets no Cursor or editor settings, model choices or workspace files, and changes nothing in your own Cursor setup. The rule stays on, and once `AGENTS.md` is filled in the agent skips the interview and starts from what you ask for.
 
-To skip the questions, for example in a script, set `AI_SDLC_BOOTSTRAP_LOCATION` to `home`, `documents`, `parent` or the full path of an existing folder, and `AI_SDLC_BOOTSTRAP_NAME` to the folder name.
+To skip the place and name questions, for example in a script, set `AI_SDLC_BOOTSTRAP_LOCATION` to `home`, `documents`, `parent` or the full path of an existing folder, and `AI_SDLC_BOOTSTRAP_NAME` to the folder name. A folder that already has files then needs `--yes` or `AI_SDLC_BOOTSTRAP_YES=1`, or the run stops and writes nothing. Git is initialised unless you pass `--no-git-init` or set `AI_SDLC_BOOTSTRAP_GIT_INIT=0`. If one of this product's installed files has been edited, the run stops, names each edited path, and writes nothing.
 
 Teams and larger organisations should use `new-project.sh` and the steps above, which give you a choice of profile and harness.
 

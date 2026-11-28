@@ -35,6 +35,14 @@ Each product has one private directory, `.<tool>/`, and writes `.<tool>/install.
 
 Paths use forward slashes and stay inside the project. The hash is the hex SHA-256 of the file's exact bytes.
 
+## Asking before it writes
+
+If the folder already has files, the installer asks `There are files in <dir>. Are you sure you want me to work in this folder? [y/N]` before it writes anything. No leaves the folder untouched. A run that is not a terminal, or that is driven by arguments or `AI_SDLC_BOOTSTRAP_LOCATION` and `AI_SDLC_BOOTSTRAP_NAME`, does not guess: pass `--yes` or set `AI_SDLC_BOOTSTRAP_YES=1`.
+
+If the folder is not already a Git repository, it asks `This folder isn't a Git repository. Initialise one? [Y/n]`. The default is yes, including when there is no terminal and neither `--git-init` nor `--no-git-init` was passed. `--no-git-init` or `AI_SDLC_BOOTSTRAP_GIT_INIT=0` leaves it as a plain folder. An existing repository is not initialised again.
+
+If a later run finds that you edited a file this product installed, it stops before writing. It says it detected local edits to its own files, lists each edited path, and says it halted rather than overwrite them. Nothing is written on that run.
+
 ## What an installer does
 
 1. Tell three targets apart. **Missing**: the path does not exist; create the directory, install, and run `git init` (branch `main`, no commit, no remote). **Empty**: the directory has no entries; install and run `git init` if it is not already a repository. **Existing**: the directory has files; add this product's files and do not run `git init`.
