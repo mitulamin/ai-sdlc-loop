@@ -33,7 +33,7 @@ scripts/new-project.sh --help                                        # every pro
 
 `--help` lists the profile names and the harness IDs. The IDs are also in the table in the next step. A profile sets how much ceremony you get: gates, roles, review and ownership. See [Pick a profile](../README.md#pick-a-profile) in the README. If you are unsure, start with the default and add ceremony later.
 
-The script copies the shared base from `template/`, applies the profile, installs the harness files, and runs `git init`. It refuses a target folder that is not empty, and it checks the harness name before it creates anything.
+The script copies the shared base from `template/`, applies the profile, installs the harness files, and runs `git init` when the folder is missing or empty. When the folder already has files, it adds this product alongside them and does not change what is there. It checks the harness name before it creates anything. How two products share a project is [drop-in registration](../REGISTRATION.md).
 
 Everything is written inside the new project. The script never writes to your home folder or to a harness's user or global settings, so it cannot change your other projects. Delete the folder and nothing is left behind.
 
@@ -173,11 +173,11 @@ Then, from inside that folder, run:
 
 ### What it asks, and what it does
 
-It asks where you would like the project to be put, with the full path beside each choice: your home folder, your Documents folder (only if you have one), or the folder next to the one you are in. Then it asks what to call the project, which becomes the folder's name, and suggests one. If a folder of that name is already there and not empty, it says so and asks again. It never puts the project inside the ai-sdlc-loop folder.
+It asks where the project is, or where you would like it put, with the full path beside each choice: your home folder, your Documents folder (only if you have one), or the folder next to the one you are in. Then it asks what the project folder is called, and suggests one. If that folder does not exist, it is created. If it already has files, this product is added alongside them and nothing already there is changed. It never puts the project inside the ai-sdlc-loop folder.
 
 Then it:
 
-- copies the solo template and installs the coordinator, agents, skills and `/sdlc-*` commands into the project's `.cursor/` folder;
+- when the folder is new or empty, copies the solo template, and always installs the coordinator, agents, skills and `/sdlc-*` commands into the project's `.cursor/` folder;
 - adds an always-on Cursor rule and a `START-HERE.md` brief, with a short first-time note at the top of the rule and of `AGENTS.md`. They tell the agent what was set up and to work through the project's coordinator for every step of the SDLC. It talks in plain language, asks what you want to build one question at a time, fills in `AGENTS.md`, shows you the plan before it writes any code, and makes a commit for each step you approve;
 - runs a local `git init` on `main` and leaves the first commit to the agent, which shows you what will be committed first. It creates no GitHub repository, no accounts and no remote, and nothing is sent anywhere;
 - opens Cursor if its `cursor` command is available, and otherwise tells you to open the folder yourself.

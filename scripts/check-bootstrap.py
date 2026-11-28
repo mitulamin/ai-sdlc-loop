@@ -7,11 +7,11 @@ Standard library only; needs bash and git. Each run goes into a temporary folder
 XDG_CONFIG_HOME pointed at a fake home folder and a fake cursor command first on PATH, and fails if:
   - --help does not exit 0, or an option is accepted
   - a missing git or python3, a place inside the checkout, a bad or unknown place or name, a name
-    that is already in use, or no answers at all is not refused with a plain message before
-    anything is written
+    that is a file rather than a folder, or no answers at all is not refused with a plain message
+    before anything is written
   - the questions do not show a numbered list of places with each full path, offer Documents when
-    it does not exist, re-ask after a bad answer, an unusable name or a folder that is in use, take
-    the suggested name on an empty answer, or put the project in the place chosen
+    it does not exist, re-ask after a bad answer or an unusable name, take the suggested name on
+    an empty answer, or put the project in the place chosen
   - the environment variables that skip the questions do not work
   - a project is made inside the checkout, or anything is written in the fake home folder other
     than the projects asked for
@@ -100,6 +100,17 @@ def listing(folder):
     return sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*")) if folder.exists() else []
 
 
+def snapshot(folder):
+    """File bytes under folder, excluding the git directory."""
+    out = {}
+    for path in folder.rglob("*"):
+        rel = path.relative_to(folder).as_posix()
+        if not path.is_file() or rel == ".git" or rel.startswith(".git/"):
+            continue
+        out[rel] = path.read_bytes()
+    return out
+
+
 def check_refusals(tmp, checkout, env, home, errors):
     spot = tmp / "spot"
     spot.mkdir()
@@ -135,11 +146,10 @@ def check_refusals(tmp, checkout, env, home, errors):
         if r.returncode == 0 or message not in r.stderr or listing(spot):
             errors.append(f"{label} was not refused cleanly: {r.stderr.strip()!r}")
 
-    (spot / "taken").mkdir()
-    (spot / "taken" / "mine.txt").write_text("mine\n")
+    (spot / "taken").write_text("mine\n")
     r = run(checkout, env, extra={**ok_env, "AI_SDLC_BOOTSTRAP_NAME": "taken"})
-    if r.returncode == 0 or "not empty" not in r.stderr or listing(spot / "taken") != ["mine.txt"]:
-        errors.append("a name that is in use was not refused cleanly")
+    if r.returncode == 0 or "not a folder" not in r.stderr or (spot / "taken").read_text() != "mine\n":
+        errors.append(f"a name that is a file was not refused cleanly: {r.stderr.strip()!r}")
 
     r = run(checkout, env)
     if r.returncode == 0 or "did not get an answer" not in r.stderr or listing(home):
@@ -167,12 +177,12 @@ def check_questions(tmp, checkout, env, home, marker, errors):
     docs.mkdir()
     (docs / "existing").mkdir()
     (docs / "existing" / "x.txt").write_text("x\n")
-    answers = "9\nx\n2\nmy project\nexisting\nmine\n"
+    answers = "9\nx\n2\nmy project\nmine\n"
     r = run(checkout, env, answers=answers)
     if r.returncode != 0 or not (docs / "mine" / "START-HERE.md").is_file():
         errors.append(f"Documents choice failed: {r.stderr.strip()}")
     for needle, why in (("3)", "three places"), (str(docs.resolve()), "the Documents path"), ("Please type one of the numbers", "a re-ask after a bad number"),
-                        ("letters, numbers", "a re-ask after a bad name"), ("already exists", "a re-ask after a folder in use")):
+                        ("letters, numbers", "a re-ask after a bad name")):
         if needle not in r.stdout:
             errors.append(f"with Documents there, the output lacks {why}")
     if "no Documents folder" in r.stdout:
@@ -297,9 +307,19 @@ def main():
             if "Next:" in r.stdout:
                 errors.append("printed next steps although Cursor opened")
 
+        before = snapshot(project)
         again = run(checkout, env_open, extra={"AI_SDLC_BOOTSTRAP_LOCATION": str(out), "AI_SDLC_BOOTSTRAP_NAME": "app"})
-        if again.returncode == 0:
-            errors.append("running again into a project that exists did not fail")
+        if again.returncode != 0:
+            errors.append(f"running again into a project that exists failed: {again.stderr.strip()}")
+        elif snapshot(project) != before:
+            errors.append("running again changed a file: " + ", ".join(sorted(set(before) ^ set(snapshot(project)))[:8]))
+        elif any(before[k] != snapshot(project)[k] for k in before):
+            errors.append("running again rewrote a file")
+        agents = (project / "AGENTS.md").read_text(encoding="utf-8")
+        if agents.count("If this is the first time") != 1:
+            errors.append("re-run duplicated the first-time note in AGENTS.md")
+        if agents.count("<!-- BEGIN agents:") != 0:
+            errors.append("AGENTS.md gained a shared section marker; registration is drop-in, not a merged section")
 
         failing = tmp / "failing-bin"
         fake_cursor(failing, tmp / "opened2", exit_code=1)

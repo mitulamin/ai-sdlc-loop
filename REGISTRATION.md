@@ -1,0 +1,55 @@
+# Drop-in registration
+
+Two products can be installed into the same project. Each one owns its own files and records them in its own manifest. There is no shared file to merge, so it does not matter which product is installed first, and installing one never rewrites the other.
+
+This is the same convention [aidev-po](https://github.com/mitulamin/aidev-po) ships. A product that follows it can sit beside AI SDLC Loop, and beside aidev-po, without either tool knowing the other's file list in advance.
+
+## The manifest
+
+Each product has one private directory, `.<tool>/`, and writes `.<tool>/install.json`:
+
+```json
+{
+  "tool": "ai-sdlc",
+  "convention": "drop-in-registration/1",
+  "harness": "cursor",
+  "source": {
+    "repo": "https://github.com/mitulamin/ai-sdlc-loop",
+    "sha": "the commit that was installed"
+  },
+  "files": {
+    ".cursor/agents/coordinator.md": "sha256 hex of the file bytes",
+    ".cursor/rules/ai-sdlc-bootstrap.mdc": "sha256 hex of the file bytes"
+  }
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `tool` | Stable id. The directory is `.<tool>/`. This product's id is `ai-sdlc`, so the manifest is `.ai-sdlc/install.json`. aidev-po's id is `aidev-po`, so its manifest is `.aidev-po/install.json`. |
+| `convention` | `drop-in-registration/1`. A different value is not this convention. |
+| `harness` | The coding harness the paths were written for, such as `cursor`. |
+| `source.repo` | The product's git URL. |
+| `source.sha` | The commit that was installed. |
+| `files` | Every path this product owns, relative to the project root, mapped to the SHA-256 of the bytes it wrote. The manifest does not list itself. |
+
+Paths use forward slashes and stay inside the project. The hash is the hex SHA-256 of the file's exact bytes.
+
+## What an installer does
+
+1. Tell three targets apart. **Missing**: the path does not exist; create the directory, install, and run `git init` (branch `main`, no commit, no remote). **Empty**: the directory has no entries; install and run `git init` if it is not already a repository. **Existing**: the directory has files; add this product's files and do not run `git init`.
+2. Write only this product's files. Skills, agents, commands and rules go where the harness reads them. Private scripts and data go in `.<tool>/`.
+3. Refuse a path that already exists unless it is already this product's. Same bytes: skip. Bytes whose hash is still the one in this product's manifest: update (an upgrade). Anything else, including another product's file and a file someone has edited: stop before writing anything, and name the path. If another manifest lists the path, name that product.
+4. Running the installer again changes nothing when every owned file is already up to date.
+5. A path that was in this product's manifest, is not in the new install, and is still unedited (the hash matches) is removed. A file that was edited is left in place.
+6. Do not edit a file this product does not own. In particular, do not edit `AGENTS.md`, another product's `.<tool>/` directory, another product's rule, MCP configuration, hooks, or editor settings.
+
+aidev-po detects this product in two ways, and both remain valid. The legacy way is the `.ai-sdlc/` directory, `.cursor/rules/ai-sdlc-bootstrap.mdc`, or the provenance comment `<!-- Installed from ai-sdlc-loop` in an agent file. The convention way is `.ai-sdlc/install.json` with `"tool": "ai-sdlc"`.
+
+## Names
+
+A harness discovers agents and skills by file name, in a shared directory such as `.cursor/agents/` and `.cursor/skills/`. Two products must not use the same file name. The installer does not rename on collision: it stops and names the file, and writes nothing. Renaming in place would break the links inside the product. Pick names that are already specific to the product. aidev-po installs its learn agents as `po-learn-producer` and `po-learn-reviewer` so they do not occupy this product's `learn-producer` and `learn-reviewer`.
+
+## Extension point
+
+`scripts/new-project.sh --overlay <dir>` (or `AI_SDLC_BOOTSTRAP_OVERLAY`) copies extra files into the project. It does nothing unless you pass a directory. An overlay file is owned like any other file this product writes: it is listed in the manifest, it is not written over an existing file, and a later install without the overlay removes it if it is still unedited.

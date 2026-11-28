@@ -91,6 +91,12 @@ def harness_targets(tmp):
                     shutil.rmtree(child)
         else:
             shutil.rmtree(skills_dir)
+        # The drop-in manifest is a hash map of the installed files, not text an agent follows.
+        # The files it lists are what the scan reads. Leaving the map in the target makes the
+        # scanner treat every hash as content.
+        manifest = dest / doc["shared_dir"] / "install.json"
+        if manifest.is_file():
+            manifest.unlink()
         if not count_files(dest):
             return [], f"the {h['id']} install has no files to scan"
         targets.append(Target(HARNESS_PREFIX + h["id"], dest))
