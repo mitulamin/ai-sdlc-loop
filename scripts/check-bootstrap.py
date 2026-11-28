@@ -309,12 +309,15 @@ def main():
 
         before = snapshot(project)
         again = run(checkout, env_open, extra={"AI_SDLC_BOOTSTRAP_LOCATION": str(out), "AI_SDLC_BOOTSTRAP_NAME": "app"})
+        if again.returncode == 0 or "Nothing was written" not in again.stderr or "--yes" not in again.stderr:
+            errors.append(f"re-run without --yes was not refused: {again.returncode} {again.stderr.strip()!r}")
+        if snapshot(project) != before:
+            errors.append("a refused re-run changed the project")
+        again = run(checkout, env_open, args=["--yes"], extra={"AI_SDLC_BOOTSTRAP_LOCATION": str(out), "AI_SDLC_BOOTSTRAP_NAME": "app"})
         if again.returncode != 0:
-            errors.append(f"running again into a project that exists failed: {again.stderr.strip()}")
+            errors.append(f"re-run with --yes failed: {again.stderr.strip()}")
         elif snapshot(project) != before:
-            errors.append("running again changed a file: " + ", ".join(sorted(set(before) ^ set(snapshot(project)))[:8]))
-        elif any(before[k] != snapshot(project)[k] for k in before):
-            errors.append("running again rewrote a file")
+            errors.append("re-run with --yes changed a file")
         agents = (project / "AGENTS.md").read_text(encoding="utf-8")
         if agents.count("If this is the first time") != 1:
             errors.append("re-run duplicated the first-time note in AGENTS.md")

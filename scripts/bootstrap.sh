@@ -17,6 +17,9 @@
 #
 # To skip the questions, set AI_SDLC_BOOTSTRAP_LOCATION to home, documents, parent or the full
 # path of an existing folder, and AI_SDLC_BOOTSTRAP_NAME to the project's folder name.
+# A folder that already has files needs --yes or AI_SDLC_BOOTSTRAP_YES=1 when you are not
+# answering in a terminal. Git init defaults to yes; --no-git-init or AI_SDLC_BOOTSTRAP_GIT_INIT=0
+# leaves a non-repository as it is.
 set -euo pipefail
 
 script="${BASH_SOURCE[0]}"
@@ -32,11 +35,13 @@ stop() {
   exit 1
 }
 
-if [ $# -gt 0 ]; then
+opt_yes=0
+opt_git=""
+while [ $# -gt 0 ]; do
   case "$1" in
     -h|--help)
       cat <<EOT
-Usage: ./scripts/bootstrap.sh
+Usage: ./scripts/bootstrap.sh [--yes] [--git-init | --no-git-init]
 
 Run it from inside your checkout of ai-sdlc-loop. It asks where the project is
 or should be (your home folder, your Documents folder, or the folder next to
@@ -44,27 +49,58 @@ this one) and what to call it, then installs this product for Cursor: the solo
 template when the folder is new or empty, the coordinator, agents, skills and
 /sdlc-* commands in .cursor/, an always-on Cursor rule, and a START-HERE.md brief.
 
-If the folder does not exist it is created and git init is run (branch main,
-nothing committed, no remote). If it already has files, for example a project
-set up with aidev-po, this product is added alongside: nothing already there is
-changed or overwritten. Run it again and nothing changes. Registration is the
-drop-in manifest .ai-sdlc/install.json. It never puts the project inside this
-checkout, does not create a GitHub repository, add a remote or sign you up for
-anything, and opens Cursor if the cursor command is available.
+If the folder does not exist it is created. If it already has files, you are
+asked "There are files in <dir>. Are you sure you want me to work in this folder?
+[y/N]" before anything is written. No writes nothing. Without a terminal, pass
+--yes or set AI_SDLC_BOOTSTRAP_YES=1; otherwise the run stops and writes nothing.
+
+If the folder is not already a Git repository, you are asked "This folder isn't
+a Git repository. Initialise one? [Y/n]". The default answer is yes. Without a
+terminal the same default applies: git init runs (branch main, nothing committed,
+no remote) unless you pass --no-git-init or set AI_SDLC_BOOTSTRAP_GIT_INIT=0.
+--git-init asks for that default explicitly. An existing repository is left alone.
+
+Nothing already there is overwritten. Run it again, with --yes when the folder
+has files, and nothing changes if your files of ours are unedited. An edited file
+of ours stops the run and writes nothing. Registration is the drop-in manifest
+.ai-sdlc/install.json. It never puts the project inside this checkout, does not
+create a GitHub repository, add a remote or sign you up for anything, and opens
+Cursor if the cursor command is available. Bootstrap sets up Cursor only.
 
 You need Python 3 and Git. It does not install them.
 
-To skip the questions, set AI_SDLC_BOOTSTRAP_LOCATION to home, documents,
-parent or the full path of an existing folder, and AI_SDLC_BOOTSTRAP_NAME to
-the project's folder name.
+To skip the place and name questions, set AI_SDLC_BOOTSTRAP_LOCATION to home,
+documents, parent or the full path of an existing folder, and
+AI_SDLC_BOOTSTRAP_NAME to the project's folder name.
 
 Teams and larger organisations: use scripts/new-project.sh instead.
 Guide: $use_page
 EOT
       exit 0 ;;
-    *) stop "bootstrap.sh takes no options. Run ./scripts/bootstrap.sh and answer the questions." ;;
+    --yes) opt_yes=1; shift ;;
+    --git-init)
+      if [ "$opt_git" = no ]; then stop "Use only one of --git-init and --no-git-init."; fi
+      opt_git=yes; shift ;;
+    --no-git-init)
+      if [ "$opt_git" = yes ]; then stop "Use only one of --git-init and --no-git-init."; fi
+      opt_git=no; shift ;;
+    *) stop "Unknown option: $1. Run ./scripts/bootstrap.sh --help." ;;
   esac
-fi
+done
+
+case "${AI_SDLC_BOOTSTRAP_YES:-}" in
+  1|yes|true|YES|Yes) opt_yes=1 ;;
+esac
+case "${AI_SDLC_BOOTSTRAP_GIT_INIT:-}" in
+  "") ;;
+  1|yes|true|YES|Yes)
+    if [ "$opt_git" = no ]; then stop "AI_SDLC_BOOTSTRAP_GIT_INIT conflicts with --no-git-init."; fi
+    opt_git=yes ;;
+  0|no|false|NO|No)
+    if [ "$opt_git" = yes ]; then stop "AI_SDLC_BOOTSTRAP_GIT_INIT conflicts with --git-init."; fi
+    opt_git=no ;;
+  *) stop "AI_SDLC_BOOTSTRAP_GIT_INIT must be 1 or 0." ;;
+esac
 
 command -v git >/dev/null 2>&1 || stop \
   "Git is not installed, and this setup needs it to keep a history of your project." \
@@ -184,11 +220,44 @@ elif [ -z "$(ls -A "$target")" ]; then
   state="empty"
 else
   state="existing"
-  echo
-  echo "$target already has files. I will add AI SDLC Loop alongside them and change nothing that is already there."
 fi
 
-if ! out="$(bash "$root/scripts/new-project.sh" --harness cursor --bootstrap "$target" solo)"; then
+# Env vars or no terminal: do not guess. A folder with files needs an explicit yes.
+driven=0
+if [ -n "${AI_SDLC_BOOTSTRAP_LOCATION:-}" ] || [ -n "${AI_SDLC_BOOTSTRAP_NAME:-}" ] || [ ! -t 0 ]; then
+  driven=1
+fi
+if [ "$state" = existing ] && [ "$opt_yes" != 1 ]; then
+  if [ "$driven" = 1 ]; then
+    stop "There are files in $target. Re-run with --yes or AI_SDLC_BOOTSTRAP_YES=1 to install into this folder. Nothing was written."
+  fi
+  echo
+  ask "There are files in $target. Are you sure you want me to work in this folder? [y/N]"
+  case "$answer" in
+    y|Y|yes|YES|Yes) opt_yes=1 ;;
+    *) echo "Stopped without changing anything."; exit 0 ;;
+  esac
+fi
+
+if [ ! -e "$target/.git" ] && [ -z "$opt_git" ]; then
+  if [ "$driven" = 1 ]; then
+    opt_git=yes
+  else
+    echo
+    ask "This folder isn't a Git repository. Initialise one? [Y/n]"
+    case "$answer" in
+      n|N|no|NO|No) opt_git=no ;;
+      *) opt_git=yes ;;
+    esac
+  fi
+fi
+
+project_args=(--harness cursor --bootstrap)
+if [ "$opt_yes" = 1 ]; then project_args+=(--yes); fi
+if [ "$opt_git" = yes ]; then project_args+=(--git-init); fi
+if [ "$opt_git" = no ]; then project_args+=(--no-git-init); fi
+project_args+=("$target" solo)
+if ! out="$(bash "$root/scripts/new-project.sh" "${project_args[@]}")"; then
   printf '%s\n' "$out" >&2
   stop "" "Setup stopped before it finished. The messages above say why."
 fi
@@ -223,7 +292,9 @@ if [ "$state" = existing ]; then
   echo "AI SDLC Loop is added to $target. Files that were already there were left as they are."
 else
   echo "Your project is ready in $target."
-  echo "It is a local git repository with nothing committed yet, and nothing was sent anywhere. The agent will make the first commit with you."
+  if [ -e .git ]; then
+    echo "It is a local git repository with nothing committed yet, and nothing was sent anywhere. The agent will make the first commit with you."
+  fi
 fi
 if command -v cursor >/dev/null 2>&1 && cursor "$target" >/dev/null 2>&1; then
   echo "Opening Cursor. Open the agent chat and say what you want to build."
