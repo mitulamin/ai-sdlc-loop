@@ -8,6 +8,8 @@ Counts in entries are as of the entry date.
 
 ### Added
 
+- Drop-in registration. `scripts/new-project.sh` and `scripts/bootstrap.sh` install into a missing folder (creating it and running `git init`), an empty folder, or a folder that already has files. An existing project keeps every file that is not this product's. This product records the files it owns in `.ai-sdlc/install.json` (`convention` `drop-in-registration/1`), the same shape aidev-po uses for `.aidev-po/install.json`. There is no shared registry to merge. A re-run updates unedited files of ours, skips files that are already current, removes unedited files we no longer ship, and stops before writing anything if a path belongs to someone else. See [REGISTRATION.md](REGISTRATION.md).
+
 - Folder structure and placeholder READMEs for principles, skills, agents, commands, guides, docs, template and scripts.
 - `README.md`, `UPDATING.md`, `CONTRIBUTING.md`, `NOTICE.md`.
 - `data/principles.json`: 108 principles in 9 categories, imported from the initial research (run-1). No merges, no drops. The count is 103 after the dedupe listed under Changed.

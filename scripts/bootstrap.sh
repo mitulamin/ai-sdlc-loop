@@ -3,11 +3,11 @@
 # handhold you from there, so you never feel unassisted. Bootstrap only gives Cursor a leg up
 # into a full SDLC that protects you.
 #
-# Bootstrap: set up a new project for Cursor, with the solo template, the loop's coordinator,
-# agents, skills and /sdlc-* commands in .cursor/, an always-on Cursor rule, a START-HERE.md brief
-# and a local git repository (on main, with no commits yet). Run it from inside your checkout of
-# ai-sdlc-loop. It asks where to put the project and what to call it, and never puts it inside
-# this checkout.
+# Bootstrap: install this product into a project for Cursor. Run it from inside your checkout of
+# ai-sdlc-loop. It asks where the project is (or should be) and what to call it. A project that
+# does not exist yet is created with a plain git init. A project that already has files, such as
+# one set up with aidev-po, gets this product added alongside, and nothing already there is changed.
+# Running it again changes nothing.
 #
 # Before you start, you need:
 #   - Python 3 (this script checks for it and does not install it)
@@ -38,12 +38,17 @@ if [ $# -gt 0 ]; then
       cat <<EOT
 Usage: ./scripts/bootstrap.sh
 
-Run it from inside your checkout of ai-sdlc-loop. It asks where you would like
-the project to be put (your home folder, your Documents folder, or the folder
-next to this one) and what to call it, then sets up a new project for Cursor:
-the solo template, the coordinator, agents, skills and /sdlc-* commands in
-.cursor/, an always-on Cursor rule, a START-HERE.md brief, and a local git
-repository on main with no commits yet. It never puts the project inside this
+Run it from inside your checkout of ai-sdlc-loop. It asks where the project is
+or should be (your home folder, your Documents folder, or the folder next to
+this one) and what to call it, then installs this product for Cursor: the solo
+template when the folder is new or empty, the coordinator, agents, skills and
+/sdlc-* commands in .cursor/, an always-on Cursor rule, and a START-HERE.md brief.
+
+If the folder does not exist it is created and git init is run (branch main,
+nothing committed, no remote). If it already has files, for example a project
+set up with aidev-po, this product is added alongside: nothing already there is
+changed or overwritten. Run it again and nothing changes. Registration is the
+drop-in manifest .ai-sdlc/install.json. It never puts the project inside this
 checkout, does not create a GitHub repository, add a remote or sign you up for
 anything, and opens Cursor if the cursor command is available.
 
@@ -144,9 +149,8 @@ name=""
 if [ -n "${AI_SDLC_BOOTSTRAP_NAME:-}" ]; then
   name="$AI_SDLC_BOOTSTRAP_NAME"
   [[ "$name" =~ $valid_name ]] || stop "AI_SDLC_BOOTSTRAP_NAME is not a good folder name. $explain_name"
-  if in_use "$location/$name"; then
-    stop "$location/$name already exists and is not empty, so I have not changed anything." \
-      "Choose a different AI_SDLC_BOOTSTRAP_NAME."
+  if [ -e "$location/$name" ] && [ ! -d "$location/$name" ]; then
+    stop "$location/$name already exists and is not a folder, so I have not changed anything."
   fi
 else
   suggestion="$default_name"
@@ -163,8 +167,8 @@ else
       echo "$explain_name"
       continue
     fi
-    if in_use "$location/$name"; then
-      echo "A folder called $name already exists in $location and is not empty. I will not touch it, so please choose another name."
+    if [ -e "$location/$name" ] && [ ! -d "$location/$name" ]; then
+      echo "A file called $name already exists in $location, so I will not replace it. Please choose another name."
       continue
     fi
     break
@@ -172,35 +176,55 @@ else
 fi
 target="$location/$name"
 
-if ! out="$(bash "$root/scripts/new-project.sh" --harness cursor "$target" solo 2>&1)"; then
+if [ ! -e "$target" ]; then
+  state="missing"
+elif [ ! -d "$target" ]; then
+  stop "$target already exists and is not a folder, so I have not changed anything."
+elif [ -z "$(ls -A "$target")" ]; then
+  state="empty"
+else
+  state="existing"
+  echo
+  echo "$target already has files. I will add AI SDLC Loop alongside them and change nothing that is already there."
+fi
+
+if ! out="$(bash "$root/scripts/new-project.sh" --harness cursor --bootstrap "$target" solo)"; then
   printf '%s\n' "$out" >&2
   stop "" "Setup stopped before it finished. The messages above say why."
 fi
+printf '%s\n' "$out" | grep -v '^Next:' || true
 cd "$target"
 
-copy_new() {
-  if [ -e "$2" ]; then stop "$2 already exists in $target, so I stopped rather than overwrite it."; fi
-  mkdir -p "$(dirname "$2")"
-  cp "$1" "$2"
-}
-copy_new "$root/template/bootstrap/START-HERE.md" "START-HERE.md"
-copy_new "$root/template/bootstrap/ai-sdlc-bootstrap.mdc" ".cursor/rules/ai-sdlc-bootstrap.mdc"
-
-python3 - "$root/template/bootstrap/first-time-note.md" AGENTS.md <<'PY'
+# The first-time note is part of a new project's AGENTS.md. An existing project keeps its own.
+if [ "$state" = missing ] || [ "$state" = empty ]; then
+  python3 - "$root/template/bootstrap/first-time-note.md" AGENTS.md <<'PY'
 import sys
 note = open(sys.argv[1], encoding="utf-8").read().strip()
 text = open(sys.argv[2], encoding="utf-8").read()
+if note.splitlines()[0] in text:
+    raise SystemExit(0)
 head, sep, rest = text.partition("\n")
 quoted = "\n".join("> " + line if line else ">" for line in note.splitlines())
 open(sys.argv[2], "w", encoding="utf-8").write(head + sep + "\n" + quoted + "\n" + rest)
 PY
+fi
 
-# new-project.sh has already run git init; put the empty history on main (works on older git too).
-git symbolic-ref HEAD refs/heads/main
+# new-project.sh has already run git init for a new folder. Do not create a repository for a
+# folder that already had files, and do not move a repository that has commits.
+if [ -e .git ] && ! git rev-parse --verify -q HEAD >/dev/null 2>&1; then
+  current="$(git symbolic-ref --short HEAD 2>/dev/null || true)"
+  if [ "$current" != "main" ]; then
+    git symbolic-ref HEAD refs/heads/main
+  fi
+fi
 
 echo
-echo "Your project is ready in $target."
-echo "It is a local git repository with nothing committed yet, and nothing was sent anywhere. The agent will make the first commit with you."
+if [ "$state" = existing ]; then
+  echo "AI SDLC Loop is added to $target. Files that were already there were left as they are."
+else
+  echo "Your project is ready in $target."
+  echo "It is a local git repository with nothing committed yet, and nothing was sent anywhere. The agent will make the first commit with you."
+fi
 if command -v cursor >/dev/null 2>&1 && cursor "$target" >/dev/null 2>&1; then
   echo "Opening Cursor. Open the agent chat and say what you want to build."
 else

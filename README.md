@@ -106,13 +106,13 @@ scripts/new-project.sh --harness claude-code ../my-new-project  # with a harness
 scripts/new-project.sh --help                                   # usage, the profiles and the harnesses
 ```
 
-The script copies the shared base from `template/`, applies the profile on top, and runs `git init`. It refuses a target folder that is not empty. Then edit the new project's `AGENTS.md` (stack, commands, conventions, boundaries), read its `PROCESS.md`, and start your first loop.
+The script copies the shared base from `template/`, applies the profile on top, and runs `git init` when the folder is missing or empty. When the folder already has files, it adds this product alongside them and leaves those files unchanged. Registration is a drop-in manifest at `.ai-sdlc/install.json`, described in [REGISTRATION.md](REGISTRATION.md), so another product such as [aidev-po](https://github.com/mitulamin/aidev-po) can be installed before or after this one. Then edit the new project's `AGENTS.md` (stack, commands, conventions, boundaries), read its `PROCESS.md`, and start your first loop.
 
 `--harness <name>` also installs this repo's skills, agents and loop commands into the folders that harness reads inside the project, in the format it expects, so you can start the coordinator straight away. `--help` lists the harnesses, and the layout for each is in [data/harnesses.json](data/harnesses.json). The default, `none`, installs no harness files. The script writes only inside the new project, never to your home folder or a harness's user settings.
 
 ### Solo, in Cursor, in one step
 
-If you work alone, or you are not a coder, and you use Cursor, run `./scripts/bootstrap.sh` from inside your checkout instead. It asks where to put the project and what to call it, sets up the solo template and the Cursor files, adds an always-on rule and a `START-HERE.md` brief so the agent works through the project's coordinator, makes a local git repository with no commits yet (the agent makes the first one with you; no GitHub, no accounts, no remote), and opens Cursor. You need Python 3, Git and Cursor, plus cURL if you download rather than clone. See [Bootstrap for Cursor](guides/use.md#bootstrap-for-cursor). Teams and larger organisations should keep using `new-project.sh`.
+If you work alone, or you are not a coder, and you use Cursor, run `./scripts/bootstrap.sh` from inside your checkout instead. It asks where the project is and what it is called. A missing folder is created, with a local git repository and no commits yet (the agent makes the first one with you; no GitHub, no accounts, no remote). A folder that already has files, including one set up by aidev-po, gets this product added beside what is there. It installs the solo template only when the folder is new or empty, adds the Cursor files, an always-on rule and a `START-HERE.md` brief so the agent works through the project's coordinator, and opens Cursor. You need Python 3, Git and Cursor, plus cURL if you download rather than clone. See [Bootstrap for Cursor](guides/use.md#bootstrap-for-cursor). Teams and larger organisations should keep using `new-project.sh`.
 
 ### Pick a profile
 

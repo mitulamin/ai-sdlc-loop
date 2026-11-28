@@ -34,6 +34,8 @@ jobs:
         run: python scripts/check-new-project.py
       - name: bootstrap.sh sets up an empty folder for Cursor, writing only inside it
         run: python scripts/check-bootstrap.py
+      - name: Install adds this product beside an existing project, including aidev-po
+        run: python scripts/check-addon.py
 
   skillspector:
     runs-on: ubuntu-latest
