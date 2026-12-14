@@ -148,12 +148,28 @@ def manifest_problems(project, rel):
     return problems
 
 
-def same(before, after, errors, label):
+def same(before, after, errors, label, skip=()):
     for rel, data in before.items():
+        if rel in skip:
+            continue
         if rel not in after:
             errors.append(f"{label}: {rel} was removed")
         elif after[rel] != data:
             errors.append(f"{label}: {rel} changed")
+
+
+def agents_prefix(before, after, errors, label):
+    """AGENTS.md may gain this product's marked sections. Earlier bytes stay a prefix."""
+    old = before.get("AGENTS.md")
+    new = after.get("AGENTS.md")
+    if old is None:
+        if new is None or b"<!-- ai-sdlc-loop:begin role -->" not in new:
+            errors.append(f"{label}: AGENTS.md was not created with this product's role section")
+        return
+    if new is None or not new.startswith(old):
+        errors.append(f"{label}: AGENTS.md lost bytes that were already there")
+    elif new.count(b"<!-- ai-sdlc-loop:begin role -->") != 1:
+        errors.append(f"{label}: AGENTS.md does not hold this product's role section exactly once")
 
 
 def new_project(target, env, *extra):
@@ -204,11 +220,12 @@ def check_interop(po, tmp, env, errors):
         errors.append(f"order A: our bootstrap failed: {second.stderr.strip() or second.stdout.strip()}")
         return
     after = snapshot(proj_a)
-    same(before, after, errors, "order A")
+    same(before, after, errors, "order A", skip=("AGENTS.md",))
+    agents_prefix(before, after, errors, "order A")
     if "Found aidev-po" not in second.stdout and "Found aidev-po" not in second.stderr:
         errors.append("order A: our bootstrap did not say it found aidev-po")
-    if not (proj_a / ".cursor" / "agents" / "coordinator.md").is_file():
-        errors.append("order A: our coordinator was not installed")
+    if not (proj_a / ".cursor" / "agents" / "SDLC.md").is_file():
+        errors.append("order A: our SDLC was not installed")
     if not (proj_a / ".cursor" / "agents" / "po-learn-producer.md").is_file():
         errors.append("order A: aidev-po's po-learn-producer.md is missing")
     if b"Installed from ai-sdlc-loop" not in (proj_a / ".cursor" / "agents" / "learn-producer.md").read_bytes():
@@ -218,7 +235,7 @@ def check_interop(po, tmp, env, errors):
     if again.returncode != 0:
         errors.append(f"order A re-run failed: {again.stderr.strip()}")
     else:
-        same(before, snapshot(proj_a), errors, "order A re-run")
+        same(after, snapshot(proj_a), errors, "order A re-run")
 
     # Order B: this bootstrap creates the project, aidev-po adds itself, then we run again.
     parent_b = tmp / "order-b"
@@ -311,8 +328,8 @@ def check_local(tmp, env, errors):
         errors.append(f"--no-git-init: {held.stderr.strip() or held.stdout.strip()}")
     elif (bare / ".git").exists():
         errors.append("--no-git-init created a Git repository")
-    elif not (bare / ".cursor" / "agents" / "coordinator.md").is_file():
-        errors.append("--no-git-init did not install the coordinator")
+    elif not (bare / ".cursor" / "agents" / "SDLC.md").is_file():
+        errors.append("--no-git-init did not install the SDLC")
     r = our_bootstrap(parent, "plain", env, "--yes")
     if r.returncode != 0:
         errors.append(f"existing, no tooling: {r.stderr.strip() or r.stdout.strip()}")
@@ -323,12 +340,15 @@ def check_local(tmp, env, errors):
             errors.append("existing, no tooling: source changed")
         if not (project / ".git").is_dir():
             errors.append("existing, no tooling: the non-interactive default did not initialise Git")
-        if (project / "AGENTS.md").exists() or (project / "PROCESS.md").exists():
+        if (project / "PROCESS.md").exists():
             errors.append("existing, no tooling: the template was copied onto the project")
+        agents = (project / "AGENTS.md").read_bytes() if (project / "AGENTS.md").is_file() else b""
+        if agents.count(b"<!-- ai-sdlc-loop:begin role -->") != 1 or b"Profile:" in agents:
+            errors.append("existing, no tooling: AGENTS.md is not just this product's added sections")
         if not (project / "START-HERE.md").is_file() or not (project / ".cursor" / "rules" / "ai-sdlc-bootstrap.mdc").is_file():
             errors.append("existing, no tooling: bootstrap files were not added")
-        if not (project / ".cursor" / "agents" / "coordinator.md").is_file():
-            errors.append("existing, no tooling: the coordinator was not installed")
+        if not (project / ".cursor" / "agents" / "SDLC.md").is_file():
+            errors.append("existing, no tooling: the SDLC was not installed")
 
     # Existing, with a fake aidev-po registration. Every byte of theirs stays.
     foreign = tmp / "foreign"
@@ -370,13 +390,14 @@ def check_local(tmp, env, errors):
         errors.append(f"foreign: exited {r.returncode}: {r.stderr.strip()}")
     else:
         after = snapshot(foreign)
-        same(before, after, errors, "foreign")
+        same(before, after, errors, "foreign", skip=("AGENTS.md",))
+        agents_prefix(before, after, errors, "foreign")
         if "Found aidev-po" not in r.stdout:
             errors.append("foreign: the installer did not say it found aidev-po")
         if b"Installed from ai-sdlc-loop" not in (foreign / ".cursor" / "agents" / "learn-producer.md").read_bytes():
             errors.append("foreign: our learn-producer was not installed beside po-learn-producer")
-        if (foreign / "AGENTS.md").read_text(encoding="utf-8") != "# Their rules\n":
-            errors.append("foreign: AGENTS.md was edited")
+        if not (foreign / "AGENTS.md").read_bytes().startswith(b"# Their rules\n"):
+            errors.append("foreign: AGENTS.md lost the text that was already there")
         again = new_project(foreign, env, "--yes", "--harness", "cursor", "--bootstrap")
         if again.returncode != 0 or snapshot(foreign) != after:
             errors.append(f"foreign re-run was not a no-op: {again.stderr.strip()}")
@@ -386,13 +407,13 @@ def check_local(tmp, env, errors):
     clash.mkdir()
     taken = clash / ".cursor" / "agents"
     taken.mkdir(parents=True)
-    (taken / "coordinator.md").write_text("not ours\n", encoding="utf-8")
+    (taken / "SDLC.md").write_text("not ours\n", encoding="utf-8")
     (clash / "README.md").write_text("stay\n", encoding="utf-8")
     r = new_project(clash, env, "--yes", "--harness", "cursor")
-    if r.returncode == 0 or "nothing was written" not in r.stderr or "coordinator.md" not in r.stderr:
+    if r.returncode == 0 or "nothing was written" not in r.stderr or "SDLC.md" not in r.stderr:
         errors.append(f"clash was not refused clearly: {r.returncode} {r.stderr.strip()!r}")
-    if (taken / "coordinator.md").read_text(encoding="utf-8") != "not ours\n":
-        errors.append("clash: coordinator.md was overwritten")
+    if (taken / "SDLC.md").read_text(encoding="utf-8") != "not ours\n":
+        errors.append("clash: SDLC.md was overwritten")
     if (clash / "README.md").read_text(encoding="utf-8") != "stay\n":
         errors.append("clash: README.md changed")
     if (clash / ".ai-sdlc" / "install.json").exists() or (clash / ".cursor" / "agents" / "plan-producer.md").exists():
@@ -404,10 +425,10 @@ def check_local(tmp, env, errors):
         shutil.copytree(missing, copy, symlinks=True)
         doc_path = copy / ".ai-sdlc" / "install.json"
         doc = json.loads(doc_path.read_text(encoding="utf-8"))
-        coord = copy / ".cursor" / "agents" / "coordinator.md"
-        old = "old coordinator\n"
+        coord = copy / ".cursor" / "agents" / "SDLC.md"
+        old = "old SDLC\n"
         coord.write_text(old, encoding="utf-8")
-        doc["files"][".cursor/agents/coordinator.md"] = sha256(old.encode("utf-8"))
+        doc["files"][".cursor/agents/SDLC.md"] = sha256(old.encode("utf-8"))
         obsolete = copy / ".ai-sdlc" / "obsolete.md"
         obsolete.write_text("gone\n", encoding="utf-8")
         doc["files"][".ai-sdlc/obsolete.md"] = sha256(b"gone\n")
@@ -415,7 +436,7 @@ def check_local(tmp, env, errors):
         edited.write_text("edited\n", encoding="utf-8")
         doc["files"][".ai-sdlc/edited.md"] = sha256(b"other\n")
         doc_path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
-        canonical = (missing / ".cursor" / "agents" / "coordinator.md").read_bytes()
+        canonical = (missing / ".cursor" / "agents" / "SDLC.md").read_bytes()
         r = new_project(copy, env, "--yes", "--harness", "cursor")
         if r.returncode != 0:
             errors.append(f"upgrade: {r.stderr.strip()}")
@@ -454,10 +475,10 @@ def check_local(tmp, env, errors):
             errors.append("overlay clash wrote or removed a file")
 
     # A local edit of our own file stops the upgrade and names every edited path.
-    if (missing / ".cursor" / "agents" / "coordinator.md").is_file():
+    if (missing / ".cursor" / "agents" / "SDLC.md").is_file():
         edited_tree = tmp / "local-edits"
         shutil.copytree(missing, edited_tree, symlinks=True)
-        coord = edited_tree / ".cursor" / "agents" / "coordinator.md"
+        coord = edited_tree / ".cursor" / "agents" / "SDLC.md"
         plan = edited_tree / ".cursor" / "agents" / "plan-producer.md"
         coord.write_text(coord.read_text(encoding="utf-8") + "\nlocal edit\n", encoding="utf-8")
         plan.write_text(plan.read_text(encoding="utf-8") + "\nlocal edit\n", encoding="utf-8")
@@ -468,7 +489,7 @@ def check_local(tmp, env, errors):
             errors.append("local edits: the install continued")
         for needle in (
             "Detected local edits to this product's own files:",
-            ".cursor/agents/coordinator.md",
+            ".cursor/agents/SDLC.md",
             ".cursor/agents/plan-producer.md",
             "Halted rather than overwrite them.",
             "Nothing was written.",
@@ -481,7 +502,7 @@ def check_local(tmp, env, errors):
         boot = our_bootstrap(parent, edited_tree.name, env, "--yes")
         if boot.returncode == 0 or "Detected local edits to this product's own files:" not in boot.stderr:
             errors.append(f"local edits via bootstrap: {boot.returncode} {boot.stderr.strip()!r}")
-        elif ".cursor/agents/coordinator.md" not in boot.stderr or "Halted rather than overwrite them." not in boot.stderr:
+        elif ".cursor/agents/SDLC.md" not in boot.stderr or "Halted rather than overwrite them." not in boot.stderr:
             errors.append(f"local edits via bootstrap did not list the halt: {boot.stderr.strip()!r}")
         if snapshot(edited_tree) != before:
             errors.append("local edits via bootstrap wrote files")
@@ -497,7 +518,7 @@ def check_local(tmp, env, errors):
         errors.append("non-interactive refusal wrote files")
     yes_env = dict(env, AI_SDLC_BOOTSTRAP_YES="1", AI_SDLC_BOOTSTRAP_GIT_INIT="0")
     r = new_project(flags, yes_env, "--harness", "cursor")
-    if r.returncode != 0 or (flags / ".git").exists() or not (flags / ".cursor" / "agents" / "coordinator.md").is_file():
+    if r.returncode != 0 or (flags / ".git").exists() or not (flags / ".cursor" / "agents" / "SDLC.md").is_file():
         errors.append(f"YES=1 and GIT_INIT=0: {r.returncode} {r.stderr.strip()!r}")
     if (flags / "mine.txt").read_text(encoding="utf-8") != "mine\n":
         errors.append("YES=1 overwrote an existing file")
@@ -536,7 +557,7 @@ def check_local(tmp, env, errors):
     )
     if code != 0 or left:
         errors.append(f"terminal yes, no git: code {code} left {left!r} out {out[-500:]!r}")
-    elif not (added / ".cursor" / "agents" / "coordinator.md").is_file() or (added / ".git").exists():
+    elif not (added / ".cursor" / "agents" / "SDLC.md").is_file() or (added / ".git").exists():
         errors.append("terminal yes, no git: install or git state is wrong")
     elif (added / "keep.txt").read_text(encoding="utf-8") != "keep\n":
         errors.append("terminal yes overwrote keep.txt")

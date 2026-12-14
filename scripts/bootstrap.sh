@@ -46,8 +46,10 @@ Usage: ./scripts/bootstrap.sh [--yes] [--git-init | --no-git-init]
 Run it from inside your checkout of ai-sdlc-loop. It asks where the project is
 or should be (your home folder, your Documents folder, or the folder next to
 this one) and what to call it, then installs this product for Cursor: the solo
-template when the folder is new or empty, the coordinator, agents, skills and
+template when the folder is new or empty, SDLC, agents, skills and
 /sdlc-* commands in .cursor/, an always-on Cursor rule, and a START-HERE.md brief.
+AGENTS.md is additive: this product's marked sections are added, and every other
+line already in the file stays as it is.
 
 If the folder does not exist it is created. If it already has files, you are
 asked "There are files in <dir>. Are you sure you want me to work in this folder?

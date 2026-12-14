@@ -24,13 +24,13 @@ Do:
 - Return the path and a 3-line summary
 
 Don't:
-- Paste long reports into the coordinator's context
+- Paste long reports into the SDLC's context
 
 ## Steps
 
 1. Write file
 2. Return path+summary
-3. Coordinator reads on demand
+3. SDLC reads on demand
 
 ## Self-check
 
@@ -45,7 +45,7 @@ Before you hand off, answer each item yes, no or N/A, with evidence. Fix every n
 
 ## How the source skills compare
 
-EGM review and synthesizer: write stage reports to files, not into the chat. Keeps coordinator context lean and creates an audit trail for Learn.
+EGM review and synthesizer: write stage reports to files, not into the chat. Keeps SDLC context lean and creates an audit trail for Learn.
 
 ## Sources
 

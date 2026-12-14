@@ -6,6 +6,11 @@ Counts in entries are as of the entry date.
 
 ## Unreleased
 
+### Changed
+
+- The agent that leads plan, build, test and ship is named `SDLC`. Its file is `agents/SDLC.md`, and harness installs write that name. The previous name clashed with a Grok Build project's own coordinator agent. Skills, commands, the always-on Cursor rule, `START-HERE.md`, the template `AGENTS.md`, the harness layouts, the guides and the generated site use `SDLC`.
+- Bootstrap and `new-project.sh` are additive on `AGENTS.md`. Each product owns sections wrapped in `<!-- <tool-id>:begin <section-id> -->` and `<!-- <tool-id>:end <section-id> -->`. This product's tool id is `ai-sdlc-loop`. A missing `AGENTS.md` is created with those sections. An existing file keeps every other byte, and only missing sections are appended. A second run changes nothing. The role section says aidev-discovery leads discovery, aidev-po (agent `po`) leads product definition and specs, and this product (agent `SDLC`) leads plan, build, test and ship. The always-on rule follows that routing. Template files other than `AGENTS.md` are still copied only into a new or empty folder. `scripts/check-agents-md.py` checks an empty folder, a folder whose `AGENTS.md` already holds the other tools' sections, and a re-run.
+
 ### Added
 
 - Bootstrap asks before it writes into a folder that already has files (`[y/N]`), and asks before it runs `git init` on a folder that is not a repository (`[Y/n]`, default yes, including non-interactive runs unless `--no-git-init`). A non-interactive install into a non-empty folder needs `--yes` or `AI_SDLC_BOOTSTRAP_YES=1`. An upgrade that would replace a file of ours you edited stops, lists each edited path, and writes nothing.

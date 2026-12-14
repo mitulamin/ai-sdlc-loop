@@ -5,7 +5,7 @@ Licence status: clean.
 
 ## Dedupe summary
 
-Pocock chief-of-staff, Superpowers subagent-driven-development and dispatching-parallel-agents, EGM review (goldfish) and Cloudflare security-audit: fresh-context subagents for fact-finding and review. The core of the coordinator model; PARTIAL overlap with 7.1.
+Pocock chief-of-staff, Superpowers subagent-driven-development and dispatching-parallel-agents, EGM review (goldfish) and Cloudflare security-audit: fresh-context subagents for fact-finding and review. The core of the SDLC model; PARTIAL overlap with 7.1.
 
 ## Adapted sources (licence-clean)
 

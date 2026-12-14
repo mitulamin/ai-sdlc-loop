@@ -321,8 +321,10 @@ def main():
         agents = (project / "AGENTS.md").read_text(encoding="utf-8")
         if agents.count("If this is the first time") != 1:
             errors.append("re-run duplicated the first-time note in AGENTS.md")
-        if agents.count("<!-- BEGIN agents:") != 0:
-            errors.append("AGENTS.md gained a shared section marker; registration is drop-in, not a merged section")
+        if agents.count("<!-- ai-sdlc-loop:begin role -->") != 1 or agents.count("<!-- ai-sdlc-loop:end role -->") != 1:
+            errors.append("AGENTS.md does not hold this product's role section exactly once")
+        if "SDLC" not in agents or "aidev-discovery leads discovery" not in agents:
+            errors.append("AGENTS.md role section does not state the routing")
 
         failing = tmp / "failing-bin"
         fake_cursor(failing, tmp / "opened2", exit_code=1)

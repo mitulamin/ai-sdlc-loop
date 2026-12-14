@@ -22,7 +22,7 @@ When a third fix attempt for the same problem fails.
 Do:
 - Stop patching after three failed attempts
 - Write what each attempt assumed and why it failed
-- Escalate with a design question to the coordinator
+- Escalate with a design question to the SDLC
 
 Don't:
 - Try a fourth and fifth variation of the same idea
@@ -49,7 +49,7 @@ Before you hand off, answer each item yes, no or N/A, with evidence. Fix every n
 
 ## How the source skills compare
 
-Superpowers systematic-debugging only: after three failed fixes, stop and question the design. Amalgam: an escalation trigger to the coordinator.
+Superpowers systematic-debugging only: after three failed fixes, stop and question the design. Amalgam: an escalation trigger to the SDLC.
 
 ## Sources
 

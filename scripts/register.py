@@ -3,9 +3,9 @@
 
 Usage:
   scripts/register.py add --agent A --phase P --type assumption|question|blocker --text T
-                          [--impact I] [--urgency U] [--recommendation R] [--via agent|coordinator] [--register PATH]
-  scripts/register.py ingest FILE|- --agent A --phase P [--via agent|coordinator] [--register PATH]
-  scripts/register.py update --ref ID --status S [--note N] [--answer A] [--by coordinator|human]
+                          [--impact I] [--urgency U] [--recommendation R] [--via agent|SDLC] [--register PATH]
+  scripts/register.py ingest FILE|- --agent A --phase P [--via agent|SDLC] [--register PATH]
+  scripts/register.py update --ref ID --status S [--note N] [--answer A] [--by SDLC|human]
                              [--impact I] [--urgency U] [--agent A] [--phase P] [--register PATH]
   scripts/register.py list [--open] [--register PATH]
   scripts/register.py check [--register PATH]
@@ -212,7 +212,7 @@ def cmd_add(args):
 def cmd_update(args):
     path = Path(args.register)
     ids = {r["id"] for _, r, e in read(path) if r and r.get("event") == "declare"} if path.exists() else set()
-    rec = {"id": new_id(), "event": "update", "ts": now(), "agent": args.agent or args.by or "coordinator",
+    rec = {"id": new_id(), "event": "update", "ts": now(), "agent": args.agent or args.by or "SDLC",
            "phase": args.phase or "all", "ref": args.ref, "status": args.status}
     for k in ("note", "answer", "by", "impact", "urgency"):
         if getattr(args, k):
@@ -369,7 +369,7 @@ def selftest():
     with tempfile.TemporaryDirectory() as d:
         reg, src = Path(d) / "r.jsonl", Path(d) / "out.md"
         src.write_text("report\n" + block, encoding="utf-8")
-        ns = argparse.Namespace(file=str(src), agent="selftest", phase="Test", via="coordinator", register=str(reg))
+        ns = argparse.Namespace(file=str(src), agent="selftest", phase="Test", via="SDLC", register=str(reg))
         with contextlib.redirect_stdout(io.StringIO()):
             cmd_ingest(ns)
         got = [(r["type"], r["text"]) for _, r, _ in read(reg)]

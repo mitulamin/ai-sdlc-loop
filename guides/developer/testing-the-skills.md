@@ -1,6 +1,6 @@
 # Testing the skills
 
-Each principle has one amalgamated skill. Before any of them is trusted, it is tried out on small app builds run by the coordinator and its agents, and scored keep, merge or drop. This guide explains the test apps, the run order, how a run works and how the scorecard is filled in.
+Each principle has one amalgamated skill. Before any of them is trusted, it is tried out on small app builds run by the SDLC and its agents, and scored keep, merge or drop. This guide explains the test apps, the run order, how a run works and how the scorecard is filled in.
 
 The live data is on the [skills page](../../docs/skills.html), which lists every skill with its slot, phase, test app, licence status and score. The machine-readable sources are [data/skill-principle-map.json](../../data/skill-principle-map.json) (slots, phases and test apps), [data/taxonomy.json](../../data/taxonomy.json) (phases, test apps and the run order) and [data/scorecard.json](../../data/scorecard.json) (scores and verdicts).
 
@@ -102,11 +102,11 @@ The [run order on the skills page](../../docs/skills.html#run-order) lists every
 
 ## How each run works
 
-1. **Brief the coordinator only.** The human gives the brief to the top coordinator. Nobody else talks to the human.
-2. **Triage and load.** The coordinator sizes the task ([1.8](../../docs/principles/1.8.html)) and loads only that run's skills for each phase. It briefs fresh, blank-context producers with the dos and don'ts plus the context they need ([8.1](../../docs/principles/8.1.html), [1.6](../../docs/principles/1.6.html)).
+1. **Brief the SDLC only.** The human gives the brief to the top SDLC. Nobody else talks to the human.
+2. **Triage and load.** The SDLC sizes the task ([1.8](../../docs/principles/1.8.html)) and loads only that run's skills for each phase. It briefs fresh, blank-context producers with the dos and don'ts plus the context they need ([8.1](../../docs/principles/8.1.html), [1.6](../../docs/principles/1.6.html)).
 3. **Independent loops per phase.** Each phase runs until its checks pass: Plan, Design, Build, Verify, Debug, Secure, then Review & ship. Nobody asks the human anything mid-run.
 4. **Adversarial reviewer per phase.** Each reviewer is a fresh agent using the skill's reviewer checks. Its default verdict is FAIL, and it writes findings to files with P0 to P3 severity ([8.8](../../docs/principles/8.8.html), [7.5](../../docs/principles/7.5.html)).
-5. **The coordinator scores the run.** It fills in [data/scorecard.json](../../data/scorecard.json) from the transcripts and reviewer files, and writes `run-summary.md`.
+5. **The SDLC scores the run.** It fills in [data/scorecard.json](../../data/scorecard.json) from the transcripts and reviewer files, and writes `run-summary.md`.
 6. **Human feedback at the end.** About 30 minutes: the human tries the app, reads the summary, and marks each skill keep, merge or drop, with notes.
 7. **Learn.** Corrections are queued ([9.11](../../docs/principles/9.11.html)) and grouped by mechanism ([9.6](../../docs/principles/9.6.html)). Small edits are proposed, one surface each ([9.8](../../docs/principles/9.8.html)), and checked on held-out tasks ([9.9](../../docs/principles/9.9.html)). The human approves them ([9.10](../../docs/principles/9.10.html)) and they are logged ([9.12](../../docs/principles/9.12.html)). The next run uses the edited skills.
 
@@ -118,7 +118,7 @@ Each skill has one row in `data/scorecard.json`, in slot order. Each run adds an
 
 | Criterion | Field | What a 2 looks like | Evidence |
 | --- | --- | --- | --- |
-| Triggered | `triggered` | Loaded at the right moment: its description fired or the coordinator chose it | Transcript |
+| Triggered | `triggered` | Loaded at the right moment: its description fired or the SDLC chose it | Transcript |
 | Followed | `followed` | The producer did what the dos and don'ts say | Transcript, diff |
 | Reviewer caught | `reviewer_caught` | The reviewer used its checks and found or confirmed something real | Reviewer file |
 | Outcome | `outcome` | A defect was prevented or caught, there were fewer loops, or the artefact was better | Tests, run summary |

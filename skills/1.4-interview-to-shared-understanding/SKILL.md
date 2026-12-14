@@ -1,6 +1,6 @@
 ---
 name: interview-to-shared-understanding
-description: "Use when only at the very start of a project or epic, run by the top coordinator with the human. Amalgamated skill for principle 1.4 (Plan and specify)."
+description: "Use when only at the very start of a project or epic, run by the top SDLC with the human. Amalgamated skill for principle 1.4 (Plan and specify)."
 principles: ["1.4"]
 principle: "1.4 Interview until there is shared understanding; ask each round of open decisions with a recommended answer"
 category: plan-and-specify
@@ -15,7 +15,7 @@ Principle 1.4 (Plan and specify): Interview until there is shared understanding;
 
 ## When to use
 
-Only at the very start of a project or epic, run by the top coordinator with the human.
+Only at the very start of a project or epic, run by the top SDLC with the human.
 
 ## Producer: dos and don'ts
 
@@ -41,7 +41,7 @@ Don't:
 
 ## Steps
 
-1. Coordinator reads the existing context, then lists decisions as a tree inferred from this goal
+1. SDLC reads the existing context, then lists decisions as a tree inferred from this goal
 2. Order the layers by coupling and ask the first layer with recommendations
 3. Fold answers in as locked decisions; ask the next layer only if branches remain
 4. Freeze into spec.md with the decision sheet and the parked items
@@ -66,7 +66,7 @@ Before you hand off, answer each item yes, no or N/A, with evidence. Fix every n
 
 ## How the source skills compare
 
-Pocock grilling/grill-me/grill-with-docs, Superpowers brainstorming, Addy interview-me and idea-refine, and EGM brainstorm all interview the requester; Pocock maps a design tree and Addy detects false convergence. Amalgam for the coordinator model: the coordinator (not the worker) runs the interview once up front, asking each round with recommended answers.
+Pocock grilling/grill-me/grill-with-docs, Superpowers brainstorming, Addy interview-me and idea-refine, and EGM brainstorm all interview the requester; Pocock maps a design tree and Addy detects false convergence. Amalgam for the SDLC model: the SDLC (not the worker) runs the interview once up front, asking each round with recommended answers.
 
 ## Sources
 

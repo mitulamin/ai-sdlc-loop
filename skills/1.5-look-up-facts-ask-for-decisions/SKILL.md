@@ -44,7 +44,7 @@ Before you hand off, answer each item yes, no or N/A, with evidence. Fix every n
 
 ## Adversarial reviewer (fresh context, tries to prove the work fails)
 
-- Find any question sent to the coordinator that a file or doc answers
+- Find any question sent to the SDLC that a file or doc answers
 - Check citations exist and say what is claimed
 - Default verdict is FAIL until evidence shows otherwise; report findings to a file with P0-P3 severity.
 

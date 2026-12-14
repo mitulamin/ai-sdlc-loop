@@ -52,7 +52,7 @@ Before you hand off, answer each item yes, no or N/A, with evidence. Fix every n
 
 ## How the source skills compare
 
-Addy spec-driven-development has a 'when NOT to use' rule (single-line fixes, typo corrections), cc-sdd kiro-spec-quick is a lighter spec path and EGM lite is a lighter review path. Amalgam: an explicit triage rule the coordinator applies before it chooses which other skills to load.
+Addy spec-driven-development has a 'when NOT to use' rule (single-line fixes, typo corrections), cc-sdd kiro-spec-quick is a lighter spec path and EGM lite is a lighter review path. Amalgam: an explicit triage rule the SDLC applies before it chooses which other skills to load.
 
 ## Sources
 

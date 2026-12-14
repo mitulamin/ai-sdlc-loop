@@ -17,7 +17,7 @@
         "question": "something you could not settle yourself and want answered, ideally with your recommended answer in the statement",
         "blocker": "something that stops you finishing, or finishing correctly, until it is resolved"
       },
-      "cannot_write_instruction": "Agents that cannot write to the register themselves must emit the register-request block in their transcript. Any coordinator invoking such an agent must take those register requests as-is and write them out verbatim.",
+      "cannot_write_instruction": "Agents that cannot write to the register themselves must emit the register-request block in their transcript. Any SDLC invoking such an agent must take those register requests as-is and write them out verbatim.",
       "line_format": "[TYPE: one-line statement]"
     }
   },
@@ -48,7 +48,7 @@
         ]
       },
       "update": {
-        "purpose": "The coordinator or the human changes the state of an earlier entry, or rates it.",
+        "purpose": "The SDLC or the human changes the state of an earlier entry, or rates it.",
         "required": [
           "id",
           "event",
@@ -78,7 +78,7 @@
         "medium",
         "high"
       ],
-      "meaning": "what goes wrong if the assumption or the recommended answer is wrong: low is cosmetic or easy to undo, medium is rework in one phase, high is a wrong product, security or data risk, or rework across phases. Optional: a block line carries no rating, so an entry is unrated until the coordinator rates it with an update line"
+      "meaning": "what goes wrong if the assumption or the recommended answer is wrong: low is cosmetic or easy to undo, medium is rework in one phase, high is a wrong product, security or data risk, or rework across phases. Optional: a block line carries no rating, so an entry is unrated until the SDLC rates it with an update line"
     },
     "urgency": {
       "values": [
@@ -106,22 +106,22 @@
       "rule": "An entry is declared with status open. Its current status is the status of the latest update line whose ref is its id."
     },
     "by": [
-      "coordinator",
+      "SDLC",
       "human"
     ],
     "via": {
       "values": [
         "agent",
-        "coordinator"
+        "SDLC"
       ],
-      "meaning": "who wrote the line: the agent itself, or the coordinator mirroring the agent's register-request block verbatim"
+      "meaning": "who wrote the line: the agent itself, or the SDLC mirroring the agent's register-request block verbatim"
     },
     "extensions": {
       "aidev-po": {
         "purpose": "aidev-po (https://github.com/mitulamin/aidev-po) defines the product upstream and writes this same register. Its lines use the baseline above plus the values and fields below, so a register goes to ai-sdlc-loop in an aidev-po gate bundle and comes back again, and both checkers pass it. ai-sdlc-loop's agents do not write these values, and they are not register-request block types. A register that uses none of them is a plain baseline register.",
         "phase_values": "aidev-po writes its stage in phase, in lower case: idea, audience, actors, systems, scope, workshops, presentations or fsd.",
         "types": {
-          "decision": "a choice the human made, or aidev-po's coordinator made on the human's behalf, while defining the product. It is binding downstream: follow it, and raise a question rather than override it",
+          "decision": "a choice the human made, or aidev-po's `po` made on the human's behalf, while defining the product. It is binding downstream: follow it, and raise a question rather than override it",
           "feedback": "the human's feedback on an aidev-po output; the full record is in the product's .po/feedback.jsonl, named in record",
           "attribution": "aidev-po's tracer's finding for a feedback entry; the full record is in the product's .po/attributions.jsonl, named in record"
         },

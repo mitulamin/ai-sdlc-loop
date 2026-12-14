@@ -25,7 +25,7 @@ Do:
 - Use parallel agents for independent questions
 
 Don't:
-- Do long investigations in the coordinator's own context
+- Do long investigations in the SDLC's own context
 
 ## Steps
 
@@ -43,12 +43,12 @@ Before you hand off, answer each item yes, no or N/A, with evidence. Fix every n
 
 ## Adversarial reviewer (fresh context, tries to prove the work fails)
 
-- Check the coordinator's context stayed small
+- Check the SDLC's context stayed small
 - Default verdict is FAIL until evidence shows otherwise; report findings to a file with P0-P3 severity.
 
 ## How the source skills compare
 
-Pocock chief-of-staff, Superpowers subagent-driven-development and dispatching-parallel-agents, EGM review (goldfish) and Cloudflare security-audit: fresh-context subagents for fact-finding and review. The core of the coordinator model; PARTIAL overlap with 7.1.
+Pocock chief-of-staff, Superpowers subagent-driven-development and dispatching-parallel-agents, EGM review (goldfish) and Cloudflare security-audit: fresh-context subagents for fact-finding and review. The core of the SDLC model; PARTIAL overlap with 7.1.
 
 ## Sources
 

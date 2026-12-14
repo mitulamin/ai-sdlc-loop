@@ -5,7 +5,7 @@ Licence status: rewritten, link-only sources moved to Further reading.
 
 ## Dedupe summary
 
-Pocock grilling/grill-me/grill-with-docs, Superpowers brainstorming, Addy interview-me and idea-refine, and EGM brainstorm all interview the requester; Pocock maps a design tree and Addy detects false convergence. Amalgam for the coordinator model: the coordinator (not the worker) runs the interview once up front, asking each round with recommended answers.
+Pocock grilling/grill-me/grill-with-docs, Superpowers brainstorming, Addy interview-me and idea-refine, and EGM brainstorm all interview the requester; Pocock maps a design tree and Addy detects false convergence. Amalgam for the SDLC model: the SDLC (not the worker) runs the interview once up front, asking each round with recommended answers.
 
 ## Adapted sources (licence-clean)
 

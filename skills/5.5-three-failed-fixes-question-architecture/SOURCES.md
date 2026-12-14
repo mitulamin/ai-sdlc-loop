@@ -5,7 +5,7 @@ Licence status: clean.
 
 ## Dedupe summary
 
-Superpowers systematic-debugging only: after three failed fixes, stop and question the design. Amalgam: an escalation trigger to the coordinator.
+Superpowers systematic-debugging only: after three failed fixes, stop and question the design. Amalgam: an escalation trigger to the SDLC.
 
 ## Adapted sources (licence-clean)
 

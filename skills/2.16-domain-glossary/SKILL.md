@@ -50,7 +50,7 @@ Before you hand off, answer each item yes, no or N/A, with evidence. Fix every n
 
 ## How the source skills compare
 
-Pocock domain-modeling (CONTEXT.md glossary), ciembor DDD/Distilled (ubiquitous language) and ForceInjection ddd-contexts agree on one term per concept used in code and tests. Amalgam: a GLOSSARY section the coordinator injects into every worker's context.
+Pocock domain-modeling (CONTEXT.md glossary), ciembor DDD/Distilled (ubiquitous language) and ForceInjection ddd-contexts agree on one term per concept used in code and tests. Amalgam: a GLOSSARY section the SDLC injects into every worker's context.
 
 ## Sources
 

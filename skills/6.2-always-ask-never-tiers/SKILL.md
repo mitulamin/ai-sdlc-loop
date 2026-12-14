@@ -20,7 +20,7 @@ Setting up an agent's permissions for a project.
 ## Producer: dos and don'ts
 
 Do:
-- Write three lists: always (run tests), ask coordinator (add deps, migrations), never (push to main, touch secrets)
+- Write three lists: always (run tests), ask SDLC (add deps, migrations), never (push to main, touch secrets)
 - Put them in the always-on rules file
 
 Don't:
@@ -45,7 +45,7 @@ Established practices this skill applies alongside its principle. Each has a sel
 Before you hand off, answer each item yes, no or N/A, with evidence. Fix every no, or record it as a `[BLOCKER: ...]`.
 
 - [ ] Are the always, ask-first and never lists written in the always-on rules file?
-- [ ] Did you take no never-action, and no ask-first action without the coordinator's answer?
+- [ ] Did you take no never-action, and no ask-first action without the SDLC's answer?
 - [ ] Least privilege: does each agent, service account, token and user role have only the access and scopes its task uses?
 
 ## Adversarial reviewer (fresh context, tries to prove the work fails)
@@ -57,7 +57,7 @@ Before you hand off, answer each item yes, no or N/A, with evidence. Fix every n
 
 ## How the source skills compare
 
-Addy security-and-hardening only: sort agent actions into always do, ask first, never do. In the coordinator model 'ask first' goes to the coordinator, not the human.
+Addy security-and-hardening only: sort agent actions into always do, ask first, never do. In the SDLC model 'ask first' goes to the SDLC, not the human.
 
 ## Sources
 

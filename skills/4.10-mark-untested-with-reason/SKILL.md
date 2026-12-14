@@ -21,7 +21,7 @@ Whenever a check cannot be run.
 
 Do:
 - List every check you could not run, with the reason
-- Surface it in the final report to the coordinator
+- Surface it in the final report to the SDLC
 - Suggest how it could be tested
 
 Don't:

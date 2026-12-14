@@ -5,7 +5,7 @@ Licence status: rewritten, link-only sources moved to Further reading.
 
 ## Dedupe summary
 
-Addy spec-driven-development has a 'when NOT to use' rule (single-line fixes, typo corrections), cc-sdd kiro-spec-quick is a lighter spec path and EGM lite is a lighter review path. Amalgam: an explicit triage rule the coordinator applies before it chooses which other skills to load.
+Addy spec-driven-development has a 'when NOT to use' rule (single-line fixes, typo corrections), cc-sdd kiro-spec-quick is a lighter spec path and EGM lite is a lighter review path. Amalgam: an explicit triage rule the SDLC applies before it chooses which other skills to load.
 
 ## Adapted sources (licence-clean)
 

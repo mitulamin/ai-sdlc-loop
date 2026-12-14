@@ -108,7 +108,7 @@ PATH_TEXT = {
     "agent-operations": (
         "Run the agents themselves well.",
         "Context is limited and expensive. This stage is about what an agent sees, how skills are loaded, and how "
-        "work is split between a coordinator and the agents it starts.",
+        "work is split between a SDLC and the agents it starts.",
     ),
     "learn": (
         "Turn what went wrong into a better loop.",
@@ -394,8 +394,8 @@ grouped into categories. Use them to adopt agentic tools with less trial and err
 <h2 id="how">How it works</h2>
 <ol class="lp-cards lp-steps">
 <li class="lp-card">
-<h3>One coordinator</h3>
-<p>I talk to one agent, the coordinator. It does not do the work. It plans, then starts new agents with blank contexts and gives each exactly the context its job needs.</p>
+<h3>One SDLC</h3>
+<p>I talk to one agent, the SDLC. It does not do the work. It plans, then starts new agents with blank contexts and gives each exactly the context its job needs.</p>
 <p class="muted">An agent that has not seen the whole conversation cannot be misled by it.</p>
 </li>
 <li class="lp-card">
@@ -840,7 +840,7 @@ Licence status says whether every source could be adapted (clean), or whether li
 
     def agents_page(self):
         mod, m = load_agent_model()
-        coord = m["by_slug"][mod.COORDINATOR_PHASE]
+        coord = m["by_slug"][mod.SDLC_PHASE]
 
         def ids_html(ids):
             return ", ".join(f'<a href="skills.html#s-{esc(pid)}">{esc(pid)}</a>' for pid in ids)
@@ -854,9 +854,9 @@ Licence status says whether every source could be adapted (clean), or whether li
             )
 
         def cmd_codes(cmds):
-            return ", ".join(f"<code>{esc(c)}</code>" for c in cmds) or "coordinator"
+            return ", ".join(f"<code>{esc(c)}</code>" for c in cmds) or "SDLC"
 
-        rows = [agent_row("coordinator", "coordinator", coord["name"], "all", m["loads"][coord["slug"]])]
+        rows = [agent_row("SDLC", "SDLC", coord["name"], "all", m["loads"][coord["slug"]])]
         for ph in m["phases"]:
             ids = m["loads"][ph["slug"]]
             cmds = cmd_codes(mod.commands_for(m, ph["slug"]))
@@ -895,10 +895,10 @@ In that section the agent writes a register-request block, in the same format wh
 <ul>
 {meanings}
 </ul>
-<p><strong>{esc(rb["cannot_write_instruction"])}</strong> Agents that can write to the register run <code>scripts/register.py ingest</code> on their own output. The agents with no shell ({shell_less}) emit the block in their findings file and in their final message, and the coordinator writes it out verbatim.
+<p><strong>{esc(rb["cannot_write_instruction"])}</strong> Agents that can write to the register run <code>scripts/register.py ingest</code> on their own output. The agents with no shell ({shell_less}) emit the block in their findings file and in their final message, and the SDLC writes it out verbatim.
 <code>scripts/build-agents.py --check</code> and <code>scripts/check-skills.py</code> fail if an agent lacks the field, the block or the instruction.</p>
 <h3 id="register">The shared surface register</h3>
-<p>The register is a plain file the coordinator treats as its inbox: it pulls the register, rates, curates and de-dupes it, ranks what is open (blockers first), batches it for the human, and records what it surfaced and what the human answered. It is never a required relay, because every raw entry stays readable, and answerable, by the human directly.
+<p>The register is a plain file the SDLC treats as its inbox: it pulls the register, rates, curates and de-dupes it, ranks what is open (blockers first), batches it for the human, and records what it surfaced and what the human answered. It is never a required relay, because every raw entry stays readable, and answerable, by the human directly.
 Commands that start a phase take <code>{esc(reg["flag"])} &lt;path&gt;</code>; the default is <code>{esc(reg["default_path"])}</code>.
 The format is {esc(reg["format"])}</p>
 <div class="table-wrap">
@@ -909,10 +909,10 @@ The format is {esc(reg["format"])}</p>
 </tbody>
 </table>
 </div>
-<p>An entry has a type ({esc(", ".join(reg["types"]))}), the statement verbatim, and a status ({esc(", ".join(reg["statuses"]["values"]))}); impact and urgency ({esc(", ".join(reg["impact"]["values"]))}) are added when the coordinator rates it. Field meanings, an example and the helper script are in <a href="{BLOB}agents/README.md#the-shared-surface-register">agents/README.md</a>; the data is <a href="{BLOB}data/agent-contract.json">data/agent-contract.json</a>.</p>{ext_html}"""
+<p>An entry has a type ({esc(", ".join(reg["types"]))}), the statement verbatim, and a status ({esc(", ".join(reg["statuses"]["values"]))}); impact and urgency ({esc(", ".join(reg["impact"]["values"]))}) are added when the SDLC rates it. Field meanings, an example and the helper script are in <a href="{BLOB}agents/README.md#the-shared-surface-register">agents/README.md</a>; the data is <a href="{BLOB}data/agent-contract.json">data/agent-contract.json</a>.</p>{ext_html}"""
         body = f"""<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a> / Agents</nav>
 <h1>The agents and commands</h1>
-<p>The human talks only to the coordinator. For each phase it starts a producer and then a strictly adversarial reviewer, each in a fresh context.
+<p>The human talks only to the SDLC. For each phase it starts a producer and then a strictly adversarial reviewer, each in a fresh context.
 Producers load each skill's Do and Don't lists together, its related practices and its Self-check, and end their report with a principle self-check table. Reviewers load only each skill's adversarial reviewer checks and the Don't list, and test that table as a claim.
 A phase loads the skills whose phase in <a href="{BLOB}data/skill-principle-map.json">data/skill-principle-map.json</a> is that phase. The agent and command files are generated by <a href="{BLOB}scripts/build-agents.py"><code>scripts/build-agents.py</code></a>.</p>
 <h2 id="agents">Agents</h2>
@@ -931,7 +931,7 @@ A phase loads the skills whose phase in <a href="{BLOB}data/skill-principle-map.
 </table>
 </div>
 <h2 id="commands">Commands</h2>
-<p>The human gives a command to the coordinator, which runs the loop for each phase on its own and reports at the end of the cycle. The {esc(coord["name"])} phase has no command: the coordinator runs it.</p>
+<p>The human gives a command to the SDLC, which runs the loop for each phase on its own and reports at the end of the cycle. The {esc(coord["name"])} phase has no command: the SDLC runs it.</p>
 <div class="table-wrap">
 <table class="sortable cards">
 <thead><tr>
@@ -1116,7 +1116,7 @@ Licences are as checked and may need your own review before you reuse anything; 
                 "",
                 f"**Rules file.** {h['rules']['how']} {extra}",
                 "",
-                f"**Start the coordinator.** {h['coordinator']}",
+                f"**Start SDLC.** {h['sdlc']}",
                 "",
                 "**Where it differs from the other harnesses:**",
                 "",

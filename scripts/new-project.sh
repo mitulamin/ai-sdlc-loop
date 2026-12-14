@@ -30,7 +30,8 @@ default explicitly. An existing repository is left alone.
 Running it again is safe: files already up to date are skipped. A file of ours that
 you have edited stops the run before anything is written. Registration is the drop-in
 manifest .ai-sdlc/install.json (see REGISTRATION.md). No shared registry is merged,
-and AGENTS.md is left untouched when the folder already has files.
+and AGENTS.md keeps every existing line. This product's marked sections are
+appended when they are missing, and a second run adds nothing.
 
 --bootstrap: also install START-HERE.md and the always-on Cursor rule. scripts/bootstrap.sh
 passes this. --overlay <dir> copies extra files in and never over an existing file. It
@@ -252,6 +253,11 @@ if [ "$harness" != "none" ]; then
     fi
     exit 1
   fi
+fi
+
+if ! python3 "$root/scripts/agents_md.py" "$target"; then
+  echo "Could not add this product's AGENTS.md sections. Existing text was left as it was." >&2
+  exit 1
 fi
 
 if [ "$do_git" = 1 ] && [ ! -e "$target/.git" ]; then

@@ -37,7 +37,7 @@
             "type": "array",
             "minItems": 1,
             "uniqueItems": true,
-            "items": { "enum": ["coordinator", "producer", "reviewer"] }
+            "items": { "enum": ["SDLC", "producer", "reviewer"] }
           }
         },
         "oneOf": [
@@ -92,7 +92,7 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["id", "name", "summary", "setup", "rules", "skills", "agents", "commands", "coordinator", "extra_files", "docs", "notes"],
+        "required": ["id", "name", "summary", "setup", "rules", "skills", "agents", "commands", "sdlc", "extra_files", "docs", "notes"],
         "additionalProperties": false,
         "properties": {
           "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "not": { "const": "none" } },
@@ -151,11 +151,11 @@
               },
               "preamble": {
                 "type": ["string", "null"],
-                "description": "A line put before the command body; {coordinator} becomes the installed coordinator's path."
+                "description": "A line put before the command body; {sdlc} becomes the installed SDLC agent's path."
               }
             }
           },
-          "coordinator": { "type": "string", "minLength": 1, "description": "How the human starts talking to the coordinator in this harness." },
+          "sdlc": { "type": "string", "minLength": 1, "description": "How the human starts talking to SDLC in this harness." },
           "extra_files": {
             "type": "array",
             "items": {

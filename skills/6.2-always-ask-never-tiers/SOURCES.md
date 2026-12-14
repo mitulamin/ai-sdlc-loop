@@ -5,7 +5,7 @@ Licence status: clean.
 
 ## Dedupe summary
 
-Addy security-and-hardening only: sort agent actions into always do, ask first, never do. In the coordinator model 'ask first' goes to the coordinator, not the human.
+Addy security-and-hardening only: sort agent actions into always do, ask first, never do. In the SDLC model 'ask first' goes to the SDLC, not the human.
 
 ## Adapted sources (licence-clean)
 
