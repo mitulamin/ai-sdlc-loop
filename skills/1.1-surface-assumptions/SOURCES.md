@@ -5,7 +5,7 @@ Licence status: rewritten, link-only sources moved to Further reading.
 
 ## Dedupe summary
 
-Addy spec-driven-development (a numbered 'assumptions I'm making' list the human corrects), Addy interview-me, Superpowers brainstorming (proposes approaches with trade-offs), spec-kit clarify (bounded clarification questions) and EGM brainstorm all stop to surface open points before work starts. Amalgam: one numbered assumptions list split into safe defaults and real decisions, with the decisions batched to the coordinator so loops stay independent.
+Addy spec-driven-development (a numbered 'assumptions I'm making' list the human corrects), Addy interview-me, Superpowers brainstorming (proposes approaches with trade-offs), spec-kit clarify (bounded clarification questions) and EGM brainstorm all stop to surface open points before work starts. Amalgam: one numbered assumptions list split into safe defaults and real decisions, with the decisions batched to the SDLC so loops stay independent.
 
 ## Adapted sources (licence-clean)
 

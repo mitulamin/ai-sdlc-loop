@@ -56,9 +56,9 @@
           { "key": "disable-model-invocation", "value": true }
         ],
         "arguments": "the text the human typed after the command, or the brief file it names",
-        "preamble": "Act as the coordinator for this command: read `{coordinator}` and follow it. Start each producer and reviewer it names as a subagent from the same folder."
+        "preamble": "Act as the SDLC for this command: read `{sdlc}` and follow it. Start each producer and reviewer it names as a subagent from the same folder."
       },
-      "coordinator": "Open Agent chat in the project and type a loop command, such as `/sdlc-plan`. The command tells the main agent to act as the coordinator, which starts the producers and reviewers as subagents.",
+      "sdlc": "Open Agent chat in the project and type a loop command, such as `/sdlc-plan`. The command tells the main agent to act as the SDLC, which starts the producers and reviewers as subagents.",
       "extra_files": [],
       "docs": [
         { "topic": "install", "url": "https://cursor.com/download" },
@@ -69,7 +69,7 @@
       ],
       "notes": [
         "Cursor now treats slash commands as skills: the loop commands are skills with `disable-model-invocation` set, so they run only when the human types them. Legacy `.cursor/commands/` files still load, but the docs point new commands to skills.",
-        "Cursor has no setting that makes a custom agent the main agent, so each loop command tells the main agent to act as the coordinator. Cursor lets the main agent and its direct subagents start subagents, which is the depth the loop needs.",
+        "Cursor has no setting that makes a custom agent the main agent, so each loop command tells the main agent to act as the SDLC. Cursor lets the main agent and its direct subagents start subagents, which is the depth the loop needs.",
         "Cursor subagents take `readonly` rather than a tools list, and the reviewers must write their findings file, so reviewer tool limits stay a prompt rule, as in this repo's `agents/`."
       ]
     },
@@ -120,10 +120,10 @@
         "arguments": null,
         "preamble": null
       },
-      "coordinator": "Run `claude` in the project. The project settings make the coordinator the session's main agent, so type a loop command, such as `/sdlc-plan`, straight away.",
+      "sdlc": "Run `claude` in the project. The project settings make the SDLC the session's main agent, so type a loop command, such as `/sdlc-plan`, straight away.",
       "extra_files": [
         { "path": "CLAUDE.md", "text": "@AGENTS.md\n" },
-        { "path": ".claude/settings.json", "json": { "agent": "coordinator" } }
+        { "path": ".claude/settings.json", "json": { "agent": "SDLC" } }
       ],
       "docs": [
         { "topic": "install", "url": "https://code.claude.com/docs/en/setup" },
@@ -135,7 +135,7 @@
       "notes": [
         "Claude Code has merged custom commands into skills, so the loop commands are skills with `disable-model-invocation` set. Legacy `.claude/commands/` files still work.",
         "Claude Code reserves `/ship` for a bundled skill and keeps `/review` as a bundled alias, so commands with those names would not run. That is why the loop commands carry a prefix.",
-        "The coordinator is the main session agent through the `agent` key in the project's `.claude/settings.json`. Remove that key, or start `claude` with `--agent` and another name, to work without it."
+        "The SDLC is the main session agent through the `agent` key in the project's `.claude/settings.json`. Remove that key, or start `claude` with `--agent` and another name, to work without it."
       ]
     },
     {
@@ -161,7 +161,7 @@
         "file": "{name}.md",
         "front_matter": [
           { "key": "description", "from": "description" },
-          { "key": "mode", "value": "primary", "roles": ["coordinator"] },
+          { "key": "mode", "value": "primary", "roles": ["SDLC"] },
           { "key": "mode", "value": "subagent", "roles": ["producer", "reviewer"] },
           { "key": "permissions", "from": "tools", "format": "deny-rules" }
         ],
@@ -179,17 +179,17 @@
         "prefix": "sdlc-",
         "front_matter": [
           { "key": "description", "from": "description" },
-          { "key": "agent", "value": "coordinator" },
+          { "key": "agent", "value": "SDLC" },
           { "key": "subagent", "value": false }
         ],
         "arguments": null,
         "preamble": null
       },
-      "coordinator": "Run `opencode` in the project. The project config makes the coordinator the default agent, and each loop command, such as `/sdlc-plan`, selects it too.",
+      "sdlc": "Run `opencode` in the project. The project config makes the SDLC the default agent, and each loop command, such as `/sdlc-plan`, selects it too.",
       "extra_files": [
         {
           "path": ".opencode/opencode.json",
-          "json": { "$schema": "https://opencode.ai/config.json", "default_agent": "coordinator" }
+          "json": { "$schema": "https://opencode.ai/config.json", "default_agent": "SDLC" }
         }
       ],
       "docs": [
@@ -248,9 +248,9 @@
           { "key": "argument-hint", "from": "argument-hint" }
         ],
         "arguments": null,
-        "preamble": "Act as the coordinator for this command: read `{coordinator}` and follow it. Start each producer and reviewer it names from the same folder, each in a fresh context."
+        "preamble": "Act as the SDLC for this command: read `{sdlc}` and follow it. Start each producer and reviewer it names from the same folder, each in a fresh context."
       },
-      "coordinator": "Run `pi` in the project and grant project trust, which Pi needs before it loads `.pi/`. Then type a loop command, such as `/sdlc-plan`. The command tells the session to act as the coordinator.",
+      "sdlc": "Run `pi` in the project and grant project trust, which Pi needs before it loads `.pi/`. Then type a loop command, such as `/sdlc-plan`. The command tells the session to act as the SDLC.",
       "extra_files": [],
       "docs": [
         { "topic": "install", "url": "https://docs.pi.dev/latest/quickstart" },
@@ -261,8 +261,8 @@
         { "topic": "cli", "url": "https://docs.pi.dev/latest/cli" }
       ],
       "notes": [
-        "Pi has no built-in subagents. The agents go to `.pi/agents/`, the project folder that Pi subagent extensions read. Install one into the project with `pi install -l`, or let the coordinator start each agent as a separate `pi --print --no-session` process with `--append-system-prompt` pointing at the agent file.",
-        "Pi calls slash commands prompt templates. Each loop command is a template in `.pi/prompts/` that tells the session to act as the coordinator.",
+        "Pi has no built-in subagents. The agents go to `.pi/agents/`, the project folder that Pi subagent extensions read. Install one into the project with `pi install -l`, or let the SDLC start each agent as a separate `pi --print --no-session` process with `--append-system-prompt` pointing at the agent file.",
+        "Pi calls slash commands prompt templates. Each loop command is a template in `.pi/prompts/` that tells the session to act as the SDLC.",
         "Pi loads `.pi/` only after you grant project trust."
       ]
     },
@@ -312,9 +312,9 @@
           { "key": "disable-model-invocation", "value": true }
         ],
         "arguments": "the text the human typed after the command, or the brief file it names",
-        "preamble": "Act as the coordinator for this command: if the coordinator agent is not the selected agent, read `{coordinator}` and follow it. Start each producer and reviewer it names as a subagent."
+        "preamble": "Act as the SDLC for this command: if the SDLC agent is not the selected agent, read `{sdlc}` and follow it. Start each producer and reviewer it names as a subagent."
       },
-      "coordinator": "Open the project in VS Code, choose the Copilot harness in Chat, pick `coordinator` from the Agent dropdown, and type a loop command, such as `/sdlc-plan`.",
+      "sdlc": "Open the project in VS Code, choose the Copilot harness in Chat, pick `SDLC` from the Agent dropdown, and type a loop command, such as `/sdlc-plan`.",
       "extra_files": [],
       "docs": [
         { "topic": "install", "url": "https://code.visualstudio.com/docs/setup/copilot" },
@@ -326,7 +326,7 @@
       ],
       "notes": [
         "Prompt files (`.github/prompts/*.prompt.md`) run only in the Local harness, which VS Code has deprecated, so the loop commands are skills with `disable-model-invocation` set, which the Copilot harness runs as slash commands.",
-        "Producers and reviewers set `user-invocable` to false, so only the coordinator shows in the Agent dropdown; the coordinator starts them as subagents.",
+        "Producers and reviewers set `user-invocable` to false, so only the SDLC shows in the Agent dropdown; the SDLC starts them as subagents.",
         "Reviewer tools map to the Copilot aliases `read`, `search`, `edit` and `execute`. The `edit` tool is there so a reviewer can write its findings file; not editing the work stays a prompt rule."
       ]
     }

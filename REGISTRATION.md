@@ -18,7 +18,7 @@ Each product has one private directory, `.<tool>/`, and writes `.<tool>/install.
     "sha": "the commit that was installed"
   },
   "files": {
-    ".cursor/agents/coordinator.md": "sha256 hex of the file bytes",
+    ".cursor/agents/SDLC.md": "sha256 hex of the file bytes",
     ".cursor/rules/ai-sdlc-bootstrap.mdc": "sha256 hex of the file bytes"
   }
 }
@@ -50,7 +50,21 @@ If a later run finds that you edited a file this product installed, it stops bef
 3. Refuse a path that already exists unless it is already this product's. Same bytes: skip. Bytes whose hash is still the one in this product's manifest: update (an upgrade). Anything else, including another product's file and a file someone has edited: stop before writing anything, and name the path. If another manifest lists the path, name that product.
 4. Running the installer again changes nothing when every owned file is already up to date.
 5. A path that was in this product's manifest, is not in the new install, and is still unedited (the hash matches) is removed. A file that was edited is left in place.
-6. Do not edit a file this product does not own. In particular, do not edit `AGENTS.md`, another product's `.<tool>/` directory, another product's rule, MCP configuration, hooks, or editor settings.
+6. Do not rewrite a file this product does not own. `AGENTS.md` is shared. Add this product's marked sections when they are missing, and leave every other byte as it is. Leave another product's `.<tool>/` directory, another product's rule, MCP configuration, hooks, and editor settings unchanged.
+
+## AGENTS.md
+
+Bootstrapping is additive on the project's `AGENTS.md` ([agents.md](https://agents.md)). Each tool owns sections wrapped in HTML comments:
+
+```html
+<!-- ai-sdlc-loop:begin role -->
+...
+<!-- ai-sdlc-loop:end role -->
+```
+
+The tool ids are `aidev-discovery`, `aidev-po` and `ai-sdlc-loop`. When `AGENTS.md` does not exist, this product creates it with its sections. When it exists, this product finds its sections by their begin markers and appends only the missing ones. It does not edit, reorder or remove text outside its own markers, and it does not duplicate a section. Running it again changes nothing.
+
+The role section states the routing: aidev-discovery leads discovery; aidev-po (agent `po`) leads product definition and specs; ai-sdlc-loop (agent `SDLC`) leads plan, build, test and ship. The always-on Cursor rule follows that routing.
 
 aidev-po detects this product in two ways, and both remain valid. The legacy way is the `.ai-sdlc/` directory, `.cursor/rules/ai-sdlc-bootstrap.mdc`, or the provenance comment `<!-- Installed from ai-sdlc-loop` in an agent file. The convention way is `.ai-sdlc/install.json` with `"tool": "ai-sdlc"`.
 

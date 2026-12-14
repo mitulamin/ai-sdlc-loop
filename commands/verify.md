@@ -11,13 +11,13 @@ skills: ["4.1", "4.2", "4.3", "4.6", "4.7", "4.8", "4.9", "4.10", "5.1", "5.2", 
 
 Prove the build works with tests and evidence, and find the root cause of what fails.
 
-For the coordinator. The human gives this command to the [coordinator](../agents/coordinator.md) only; the coordinator runs the loop on its own and reports at the end of the cycle.
+For the SDLC. The human gives this command to the [SDLC](../agents/SDLC.md) only; the SDLC runs the loop on its own and reports at the end of the cycle.
 
 Task: $ARGUMENTS
 
 ## Register
 
-The shared surface register is where this run's agents write their assumptions, open questions and blockers, as register-request blocks. If the arguments above contain `--register <path>`, use that path and take the flag out of the task. Otherwise use the default, `.ai-sdlc/register.jsonl`. Put the path in every brief. Treat the register as your inbox and pull it proactively, and write the register-request block of any agent that cannot write to it out verbatim, as the [coordinator](../agents/coordinator.md) file says; its format is in [agents/README.md#the-shared-surface-register](../agents/README.md#the-shared-surface-register).
+The shared surface register is where this run's agents write their assumptions, open questions and blockers, as register-request blocks. If the arguments above contain `--register <path>`, use that path and take the flag out of the task. Otherwise use the default, `.ai-sdlc/register.jsonl`. Put the path in every brief. Treat the register as your inbox and pull it proactively, and write the register-request block of any agent that cannot write to it out verbatim, as the [SDLC](../agents/SDLC.md) file says; its format is in [agents/README.md#the-shared-surface-register](../agents/README.md#the-shared-surface-register).
 
 ## Loop
 
@@ -31,7 +31,7 @@ For each phase that runs:
 2. Start the phase's producer in a fresh context with the brief (8.7).
 3. Start the phase's reviewer in a fresh context with the brief's task and acceptance criteria and the producer's output, not its transcript or reasoning.
 4. On a reviewer FAIL, start a new producer with the brief and the findings file, then a new reviewer. After three FAILs in a row, stop the phase and record it as failed with its findings (5.5).
-5. On PASS, record the output and the review file for the coordinator's end-of-cycle report, and pull the register for the new entries from this phase. Do not ask the human anything here.
+5. On PASS, record the output and the review file for the SDLC's end-of-cycle report, and pull the register for the new entries from this phase. Do not ask the human anything here.
 
 ## Phases and the skills they load
 

@@ -1,6 +1,6 @@
 ---
 name: load-only-needed-context
-description: "Use whenever the coordinator briefs a worker. Amalgamated skill for principle 8.1 (Agent operations)."
+description: "Use whenever the SDLC briefs a worker. Amalgamated skill for principle 8.1 (Agent operations)."
 principles: ["8.1"]
 principle: "8.1 At task time, give the agent only the context that task needs, such as the relevant spec section"
 category: agent-operations
@@ -15,7 +15,7 @@ Principle 8.1 (Agent operations): At task time, give the agent only the context 
 
 ## When to use
 
-Whenever the coordinator briefs a worker.
+Whenever the SDLC briefs a worker.
 
 ## Producer: dos and don'ts
 
@@ -49,7 +49,7 @@ Before you hand off, answer each item yes, no or N/A, with evidence. Fix every n
 
 ## How the source skills compare
 
-Addy context-engineering, agent-os inject-standards and muratcan context-optimization/fundamentals: load only the relevant spec section and standards. Core coordinator duty when filling blank-context agents.
+Addy context-engineering, agent-os inject-standards and muratcan context-optimization/fundamentals: load only the relevant spec section and standards. Core SDLC duty when filling blank-context agents.
 
 ## Sources
 

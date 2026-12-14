@@ -21,7 +21,7 @@ Whenever a test or build goes red during work.
 
 Do:
 - Stop feature work and fix the red first
-- If not yours, report it to the coordinator with evidence
+- If not yours, report it to the SDLC with evidence
 
 Don't:
 - Keep adding code on a red build

@@ -32,7 +32,7 @@ Do:
 Don't:
 - Start coding before acceptance criteria exist
 - Copy a heavyweight template and fill every section
-- Pause the loop for human sign-off at each phase (the coordinator gates; the human reviews at the end)
+- Pause the loop for human sign-off at each phase (the SDLC gates; the human reviews at the end)
 - Reopen or override a locked decision silently; if the evidence contradicts it, raise [QUESTION: ...] or [BLOCKER: ...] with that evidence and leave the decision standing meanwhile
 - Leave a choice open that affects behaviour, an interface, authorisation, the source of truth or rollout
 
@@ -63,7 +63,7 @@ Before you hand off, answer each item yes, no or N/A, with evidence. Fix every n
 
 ## How the source skills compare
 
-Several source files (Addy spec-driven-development, spec-kit specify, OpenSpec propose, cc-sdd requirements, Pocock to-spec, agent-os shape-spec) agree on a written spec as the source of truth; they differ on artefacts (spec.md vs proposal+tasks vs requirements/design/tasks). Amalgam: one short spec.md with goal, non-goals, acceptance criteria and open questions; the human gate moves to the coordinator's end-of-run review, per the independent-loop principle.
+Several source files (Addy spec-driven-development, spec-kit specify, OpenSpec propose, cc-sdd requirements, Pocock to-spec, agent-os shape-spec) agree on a written spec as the source of truth; they differ on artefacts (spec.md vs proposal+tasks vs requirements/design/tasks). Amalgam: one short spec.md with goal, non-goals, acceptance criteria and open questions; the human gate moves to the SDLC's end-of-run review, per the independent-loop principle.
 
 ## Sources
 

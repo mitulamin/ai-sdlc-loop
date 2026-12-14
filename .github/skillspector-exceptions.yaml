@@ -227,15 +227,15 @@ exceptions:
   # In an installed harness the links to skills use the skill's slug (skills/<slug>/SKILL.md),
   # which SkillSpector reads as listing installed skills. Each agent and command names the
   # skills it loads, on purpose, so that it can open them. max_per_file is the most links the
-  # largest file of that kind carries today; the coordinator names every skill.
+  # largest file of that kind carries today; the SDLC names every skill.
   - target: "harness-*"
     id: "AS3"
-    path: "*agents/coordinator*.md"
+    path: "*agents/SDLC*.md"
     message: "skills/*/SKILL.md"
     line: "*](../skills/*/skill.md)*"
     max_per_file: 113
     reason: >-
-      The coordinator links every skill it can hand to a phase, so that it can open them.
+      The SDLC links every skill it can hand to a phase, so that it can open them.
       Nothing reads or lists the installed skills folder.
   - target: "harness-*"
     id: "AS3"
@@ -263,7 +263,7 @@ exceptions:
     line: "- *](../skills/*/skill.md):*"
     max_per_file: 22
     reason: >-
-      A loop command lists the skills of its phases, so that the coordinator can open them.
+      A loop command lists the skills of its phases, so that the SDLC can open them.
       Nothing reads or lists the installed skills folder.
   - target: ["harness-cursor", "harness-claude-code", "harness-copilot-vscode"]
     id: "AS3"

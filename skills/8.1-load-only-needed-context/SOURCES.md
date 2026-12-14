@@ -5,7 +5,7 @@ Licence status: clean.
 
 ## Dedupe summary
 
-Addy context-engineering, agent-os inject-standards and muratcan context-optimization/fundamentals: load only the relevant spec section and standards. Core coordinator duty when filling blank-context agents.
+Addy context-engineering, agent-os inject-standards and muratcan context-optimization/fundamentals: load only the relevant spec section and standards. Core SDLC duty when filling blank-context agents.
 
 ## Adapted sources (licence-clean)
 

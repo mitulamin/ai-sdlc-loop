@@ -445,6 +445,14 @@
       ],
       "summary": "A non-empty target is confirmed before any write ([y/N]); a non-interactive run needs --yes or AI_SDLC_BOOTSTRAP_YES=1. A folder that is not a Git repository is initialised unless --no-git-init (the default is yes, matching the [Y/n] question). An upgrade that finds local edits to this product's own files lists those paths and writes nothing.",
       "reason": "Installing into an existing folder and creating a repository are choices, and an edited owned file must not be overwritten."
+    },
+    {
+      "date": "2026-12-14",
+      "research_run": "run-1",
+      "type": "edit",
+      "ids": ["scripts", "agents", "template", "guides"],
+      "summary": "The plan, build, test and ship agent is named SDLC. Bootstrap and new-project.sh add this product's marked sections to AGENTS.md and leave every other byte in that file unchanged. scripts/check-agents-md.py covers an empty folder, a folder that already holds the other tools' sections, and a re-run.",
+      "reason": "The old agent name clashed with a Grok Build project's coordinator, and the three tools share one AGENTS.md convention."
     }
   ]
 }

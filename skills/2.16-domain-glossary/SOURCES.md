@@ -5,7 +5,7 @@ Licence status: clean.
 
 ## Dedupe summary
 
-Pocock domain-modeling (CONTEXT.md glossary), ciembor DDD/Distilled (ubiquitous language) and ForceInjection ddd-contexts agree on one term per concept used in code and tests. Amalgam: a GLOSSARY section the coordinator injects into every worker's context.
+Pocock domain-modeling (CONTEXT.md glossary), ciembor DDD/Distilled (ubiquitous language) and ForceInjection ddd-contexts agree on one term per concept used in code and tests. Amalgam: a GLOSSARY section the SDLC injects into every worker's context.
 
 ## Adapted sources (licence-clean)
 

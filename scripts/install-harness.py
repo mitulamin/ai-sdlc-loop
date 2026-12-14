@@ -207,10 +207,10 @@ class Installer:
                 values = {"name": name, "description": front["description"], "argument-hint": front.get("argument-hint")}
                 self.items.append(Item("command", src, dest, front, body, values))
             self.pathmap[src] = dest
-        coord = next((i for i in self.items if i.kind == "agent" and i.role == "coordinator"), None)
+        coord = next((i for i in self.items if i.kind == "agent" and i.role == "SDLC"), None)
         if coord is None:
-            raise SystemExit("agents/: no agent with role coordinator")
-        self.coordinator = coord.dest
+            raise SystemExit("agents/: no agent with role SDLC")
+        self.sdlc = coord.dest
 
     def source_licence(self, licence, where):
         token = licence.split()[0] if licence.strip() else ""
@@ -351,7 +351,7 @@ class Installer:
             if c["arguments"] is not None:
                 body = body.replace("$ARGUMENTS", c["arguments"])
             if c["preamble"]:
-                body = c["preamble"].replace("{coordinator}", self.coordinator) + "\n\n" + body
+                body = c["preamble"].replace("{sdlc}", self.sdlc) + "\n\n" + body
         if item.kind == "skill":
             body = self.relicence_skill(body, item)
         body = self.rewrite(body, item.src, item.dest)

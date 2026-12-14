@@ -102,7 +102,7 @@ Projects and works this repo points to or relies on, but does not copy from. Lin
 | Blameless postmortems | Reviewing failures by conditions, not blame | Principle 9.5 | [Google SRE book, Postmortem Culture](https://sre.google/sre-book/postmortem-culture/) |
 | skills.sh | Directory of agent skills, used as a discovery reference | Brief, curation references | [skills.sh](https://skills.sh) |
 | NVIDIA verified skills list | NVIDIA's list of verified skills, used as a discovery reference | Brief, curation references | link to be confirmed |
-| Cursor | Source of the coordinator model for agentic loops | README, "The coordinator model" | [cursor.com](https://cursor.com) |
+| Cursor | Source of the SDLC model for agentic loops | README, "The SDLC model" | [cursor.com](https://cursor.com) |
 
 ## Adding an attribution
 

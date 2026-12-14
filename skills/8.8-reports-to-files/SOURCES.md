@@ -5,7 +5,7 @@ Licence status: clean.
 
 ## Dedupe summary
 
-EGM review and synthesizer: write stage reports to files, not into the chat. Keeps coordinator context lean and creates an audit trail for Learn.
+EGM review and synthesizer: write stage reports to files, not into the chat. Keeps SDLC context lean and creates an audit trail for Learn.
 
 ## Adapted sources (licence-clean)
 

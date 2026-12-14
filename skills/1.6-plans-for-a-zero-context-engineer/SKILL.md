@@ -1,6 +1,6 @@
 ---
 name: plans-for-a-zero-context-engineer
-description: "Use when the coordinator hands a task to a fresh implementer agent. Amalgamated skill for principle 1.6 (Plan and specify)."
+description: "Use when the SDLC hands a task to a fresh implementer agent. Amalgamated skill for principle 1.6 (Plan and specify)."
 principles: ["1.6"]
 principle: "1.6 Write plans for an engineer who has never seen the codebase: exact files, small tasks"
 category: plan-and-specify
@@ -15,7 +15,7 @@ Principle 1.6 (Plan and specify): Write plans for an engineer who has never seen
 
 ## When to use
 
-When the coordinator hands a task to a fresh implementer agent.
+When the SDLC hands a task to a fresh implementer agent.
 
 ## Producer: dos and don'ts
 
@@ -56,7 +56,7 @@ Before you hand off, answer each item yes, no or N/A, with evidence. Fix every n
 
 ## How the source skills compare
 
-Superpowers writing-plans/executing-plans, spec-kit plan and EGM implementation-readiness agree a plan must be executable by someone who has never seen the code: exact files, small tasks, the test to write, the command to run. This is the core of filling blank-context agents' context in the coordinator model.
+Superpowers writing-plans/executing-plans, spec-kit plan and EGM implementation-readiness agree a plan must be executable by someone who has never seen the code: exact files, small tasks, the test to write, the command to run. This is the core of filling blank-context agents' context in the SDLC model.
 
 ## Sources
 

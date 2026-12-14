@@ -5,7 +5,7 @@ Licence status: clean.
 
 ## Dedupe summary
 
-Superpowers writing-plans/executing-plans, spec-kit plan and EGM implementation-readiness agree a plan must be executable by someone who has never seen the code: exact files, small tasks, the test to write, the command to run. This is the core of filling blank-context agents' context in the coordinator model.
+Superpowers writing-plans/executing-plans, spec-kit plan and EGM implementation-readiness agree a plan must be executable by someone who has never seen the code: exact files, small tasks, the test to write, the command to run. This is the core of filling blank-context agents' context in the SDLC model.
 
 ## Adapted sources (licence-clean)
 
